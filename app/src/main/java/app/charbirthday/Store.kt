@@ -112,7 +112,7 @@ object Codec {
                 (0 until im.length()).map { im.getString(it) },
                 o.optDouble("fx", 0.5).toFloat().coerceIn(0f, 1f), o.optDouble("fy", 0.35).toFloat().coerceIn(0f, 1f),
             )
-        }
+        }.filter { it.id.isNotEmpty() }.distinctBy { it.id } // lists on screen need ids that differ
     }
 }
 

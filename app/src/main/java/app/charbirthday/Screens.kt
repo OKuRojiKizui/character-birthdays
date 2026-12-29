@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,6 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -298,7 +301,7 @@ fun EditScreen(old: Character?, bulk: () -> Unit, pictures: () -> Unit, close: (
             TextButton(leave) { Text(t(R.string.cancel)) }
         }
         // Leaving for the list screen would drop a half-filled form, so offer it only on an untouched one.
-        if (old == null && d == start) {
+        if (old == null && d.copy(id = start.id) == start) {
             OutlinePill(t(R.string.several_characters), Modifier.fillMaxWidth(), bulk)
             if (Store.characters.isNotEmpty()) OutlinePill(t(R.string.several_pictures), Modifier.fillMaxWidth(), pictures)
         }
@@ -311,7 +314,7 @@ fun EditScreen(old: Character?, bulk: () -> Unit, pictures: () -> Unit, close: (
                         FacePicture(name, Modifier.size(80.dp, 116.dp).border(if (n == 0) 3.dp else 1.dp, if (n == 0) Sky else Line, Arch).padding(4.dp).clip(Arch).clickable {
                             if (n > 0) d = d.copy(images = listOf(name) + (d.images - name), fx = Face.AUTO_X, fy = Face.AUTO_Y)
                         }, d, t(R.string.picture_n, n + 1), 2.6f)
-                        IconButton({ d = d.copy(images = d.images - name) }, Modifier.align(Alignment.TopEnd).size(40.dp)) {
+                        IconButton({ d = d.copy(images = d.images - name).let { if (n == 0) it.copy(fx = Face.AUTO_X, fy = Face.AUTO_Y) else it } }, Modifier.align(Alignment.TopEnd).size(40.dp)) {
                             Icon(Icons.Default.Close, t(R.string.remove_picture, n + 1), Modifier.background(Ink, RoundedCornerShape(12.dp)).padding(3.dp).size(18.dp), White)
                         }
                     }
@@ -335,7 +338,11 @@ fun EditScreen(old: Character?, bulk: () -> Unit, pictures: () -> Unit, close: (
         OutlinedTextField(d.note, { d = d.copy(note = it.take(500)) }, Modifier.fillMaxWidth(), label = { Text(t(R.string.note)) }, minLines = 2, shape = Field, colors = field)
         if (d.known) SwitchRow(t(R.string.notify_me), d.notify) { d = d.copy(notify = it) }
         Pill(t(R.string.save), Modifier.fillMaxWidth(), Sky, Ink, d.name.isNotBlank() && !busy) {
-            runCatching { Store.put(c, d.copy(name = d.name.trim(), note = d.note.trim())) }.onSuccess { close() }.onFailure { c.toast(t(R.string.save_failed)) }
+            runCatching {
+                // Pictures that an update added while this was open.
+                val new = Store.byId(d.id)?.images.orEmpty() - start.images.toSet() - d.images.toSet()
+                Store.put(c, d.copy(name = d.name.trim(), note = d.note.trim(), images = d.images + new))
+            }.onSuccess { close() }.onFailure { c.toast(t(R.string.save_failed)) }
         }
     }
     if (ask) Confirm(t(R.string.discard_ask), t(R.string.discard_text), t(R.string.discard), { ask = false }, close)
@@ -358,18 +365,17 @@ fun Choice(value: String, label: String, options: List<String>, modifier: Modifi
 @Composable
 fun SettingsScreen() {
     val c = LocalContext.current
-    val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) } // settings live in preferences; bump to re-read
     var clock by remember { mutableStateOf(false) }
     var wipe by remember { mutableStateOf(false) }
-    var filling by remember { mutableStateOf(false) }
     var allowed by remember { mutableStateOf(Notify.allowed(c)) }
     LifecycleResumeEffect(Unit) { allowed = Notify.allowed(c); onPauseOrDispose { } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         allowed = Notify.allowed(c)
         if (!ok) c.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
     }
-    fun work(fail: Int, job: suspend () -> Unit) = scope.launch { runCatching { job() }.onFailure { c.toast(t(fail)) } }
+    // Not tied to this screen: it goes on when another tab is opened.
+    fun work(fail: Int, job: suspend () -> Unit) = CoroutineScope(Dispatchers.Main).launch { runCatching { job() }.onFailure { c.toast(t(fail)) } }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) work(R.string.backup_failed) {
             withContext(background) { Backup.write(c.contentResolver.openOutputStream(uri)!!) }
@@ -384,7 +390,7 @@ fun SettingsScreen() {
     }
 
     val scroll = rememberScrollState() // outside the key, so that the page stays where it is
-    key(tick) {
+    key(tick, Pack.restoring) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             Text(t(R.string.tab_settings), Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), style = Title, color = White)
             Column(Modifier.padding(20.dp), Arrangement.spacedBy(24.dp)) {
@@ -458,8 +464,8 @@ fun SettingsScreen() {
                 }
                 if (Pack.off) {
                     Text(t(R.string.originals_text), color = Soft, fontSize = 14.sp)
-                    OutlinePill(t(if (filling) R.string.originals_adding else R.string.originals), Modifier.fillMaxWidth()) {
-                        if (!filling) { filling = true; work(R.string.originals_failed) { try { Pack.restore(c); c.toast(t(R.string.originals_added)) } finally { filling = false; tick++ } } }
+                    OutlinePill(t(if (Pack.restoring) R.string.originals_adding else R.string.originals), Modifier.fillMaxWidth()) {
+                        if (!Pack.restoring) work(R.string.originals_failed) { Pack.restore(c); c.toast(t(R.string.originals_added)) }
                     }
                 }
             }
@@ -474,7 +480,8 @@ fun SettingsScreen() {
         val time = rememberTimePickerState(Store.hour, Store.minute, true)
         AlertDialog(
             onDismissRequest = { clock = false },
-            text = { InLanguage { TimePicker(time) } },
+            // A phone on its side has no room for the clock face.
+            text = { InLanguage { if (LocalConfiguration.current.screenHeightDp < 480) TimeInput(time) else TimePicker(time) } },
             confirmButton = { TextButton({ Store.hour = time.hour; Store.minute = time.minute; Alarms.schedule(c); clock = false; tick++ }) { Text(t(R.string.ok)) } },
             dismissButton = { TextButton({ clock = false }) { Text(t(R.string.cancel)) } },
         )

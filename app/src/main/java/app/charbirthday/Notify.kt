@@ -137,9 +137,9 @@ class SystemReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         Lang.refresh()
         Notify.createChannel(c)
-        // The phone was off at reminder time: announce now, once.
+        // The phone was off at reminder time, or a journey jumped over it: announce now, once.
         val missed = !LocalTime.now().isBefore(LocalTime.of(Store.hour, Store.minute)) && Store.prefs.getString("notified", "") != LocalDate.now().toString()
-        if (i.action == Intent.ACTION_BOOT_COMPLETED && missed) Notify.daily(c)
+        if ((i.action == Intent.ACTION_BOOT_COMPLETED || i.action == Intent.ACTION_TIMEZONE_CHANGED) && missed) Notify.daily(c)
         Alarms.schedule(c)
         Widgets.updateAll(c)
     }

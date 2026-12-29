@@ -18,9 +18,17 @@ import android.text.TextPaint
 import androidx.core.graphics.ColorUtils
 import kotlin.math.ceil
 
-/** Draws what the widgets show. Widgets cannot use the app's own font for live text, so words are drawn into pictures. */
-class WidgetArt(private val c: Context) {
-    private val d = c.resources.displayMetrics.density
+/**
+ * Draws what the widgets show. Widgets cannot use the app's own font for live text, so words are drawn into pictures.
+ * [fine] below 1 draws everything coarser, for phones that allow a widget little memory; the widget makes it as large again.
+ */
+class WidgetArt(private val c: Context, private val fine: Float = 1f) {
+    private val d = c.resources.displayMetrics.density * fine
+    /** Bytes in the pictures drawn so far. */
+    var used = 0L
+        private set
+
+    private fun blank(w: Int, h: Int): Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { used += it.byteCount }
     private val words = d * c.resources.configuration.fontScale.coerceIn(0.85f, 1.3f)
     private val face = c.resources.getFont(R.font.anuphan)
 
@@ -61,7 +69,7 @@ class WidgetArt(private val c: Context) {
         })
     }
 
-    private fun scale(wDp: Int, hDp: Int) = minOf(d, 900f / maxOf(wDp, hDp))
+    private fun scale(wDp: Int, hDp: Int) = minOf(d, 900f * fine / maxOf(wDp, hDp))
 
     /** The colours of the picture [ch] shows today. */
     fun tone(ch: Character?) = Tone.of(ch?.let { Store.widgetImage(it).first })
@@ -76,7 +84,7 @@ class WidgetArt(private val c: Context) {
     fun picture(ch: Character?, wDp: Int, hDp: Int, top: Boolean = false, round: Boolean = true): Bitmap {
         val k = scale(wDp, hDp)
         val w = (wDp * k).toInt(); val h = (hDp * k).toInt()
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val out = blank(w, h)
         val g = if (round) canvas(out, k, top) else Canvas(out)
         val wide = wide(wDp, hDp)
         val (name, face) = ch?.let { Store.widgetImage(it) } ?: (null to Spot(0.5f, 0.5f))
@@ -149,7 +157,7 @@ class WidgetArt(private val c: Context) {
         val w = wDp * k; val h = hDp * k; val lift = h * LIFT
         val scene = Store.scene(ch)
         val tone = sceneTone(scene)
-        val out = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+        val out = blank(w.toInt(), h.toInt())
         val g = Canvas(out)
         val card = cardShape(w, h, 20 * k, top)
         g.drawPath(card, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(0f, lift, 0f, h, tone.top, tone.bottom, Shader.TileMode.CLAMP) })
@@ -182,7 +190,7 @@ class WidgetArt(private val c: Context) {
         val scene = Store.scene(ch)
         val back = scene.back?.let { behind(it, full, h, wide) }
         val w = if (!wide) full else if (back != null) minOf(full * 0.76f, h * 1.85f) else minOf(full * 0.58f, h * 1.15f)
-        val out = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+        val out = blank(w.toInt(), h.toInt())
         val g = Canvas(out)
         val (name, face) = scene.figure ?: return out
         val small = Store.bitmap(name, 200) ?: return out
@@ -210,7 +218,7 @@ class WidgetArt(private val c: Context) {
     fun sky(ch: Character?, wDp: Int, hDp: Int): Bitmap {
         val tone = tone(ch)
         val k = scale(wDp, hDp)
-        val out = Bitmap.createBitmap((wDp * k).toInt(), (hDp * k).toInt(), Bitmap.Config.ARGB_8888)
+        val out = blank((wDp * k).toInt(), (hDp * k).toInt())
         val g = canvas(out, k, false)
         night(g, out.width, out.height, tone)
         listOf(Triple(.87f, .13f, 8f), Triple(.94f, .30f, 3f), Triple(.12f, .15f, 5f), Triple(.06f, .36f, 3f)).forEach { (x, y, r) -> star(g, out.width * x, out.height * y, r * k, tone) }
@@ -234,7 +242,7 @@ class WidgetArt(private val c: Context) {
         val sub = fit(below, s, room)
         val box = Rect().also { p.getTextBounds(count, 0, count.length, it) }
         val top = if (days == null) 0f else box.height() + (if (today) 2 else 6) * d
-        val out = Bitmap.createBitmap(w.toInt(), ceil(top + n.line + s.line).toInt(), Bitmap.Config.ARGB_8888)
+        val out = blank(w.toInt(), ceil(top + n.line + s.line).toInt())
         val g = Canvas(out)
         val y = -box.top.toFloat()
         fun x(width: Float) = if (right) w - width else 0f
@@ -254,7 +262,7 @@ class WidgetArt(private val c: Context) {
         val p = pen(12f, 500, 0xFFFFFFFF)
         val t = "+$more"
         val h = p.line + 2 * d; val w = maxOf(p.measureText(t) + 14 * d, h)
-        return Bitmap.createBitmap(ceil(w).toInt(), ceil(h).toInt(), Bitmap.Config.ARGB_8888).also {
+        return blank(ceil(w).toInt(), ceil(h).toInt()).also {
             Canvas(it).apply {
                 drawRoundRect(0f, 0f, w, h, h / 2, h / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xD91A1A1B.toInt() })
                 drawText(t, (w - p.measureText(t)) / 2, h / 2 + p.tall("1") / 2, p)
@@ -262,7 +270,7 @@ class WidgetArt(private val c: Context) {
         }
     }
 
-    /** Where the middle of the last "+1" is, in pixels from the left and from the bottom of the picture it was drawn in. */
+    /** Where the middle of the last "+1" is, in pixels of the screen from the left and from the bottom of the picture it was drawn in. */
     var mark: Pair<Float, Float>? = null
         private set
 
@@ -279,13 +287,13 @@ class WidgetArt(private val c: Context) {
             val mid = base - name.tall("H") / 2
             g.drawRoundRect(x, mid - height / 2, x + width, mid + height / 2, height / 2, height / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x47FFFFFF })
             g.drawText(text, x + (width - pen.measureText(text)) / 2, mid + pen.tall("1") / 2, pen)
-            mark = x + width / 2 to g.height - mid
+            mark = (x + width / 2) / fine to (g.height - mid) / fine
         }
     }
     /** The count in the middle with the name under it. */
     fun count(ch: Character?, wDp: Int, hDp: Int): Bitmap {
         val w = wDp * d; val h = hDp * d
-        val out = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+        val out = blank(w.toInt(), h.toInt())
         val g = Canvas(out)
         val days = ch?.takeIf { it.known }?.daysLeft()
         val small = (hDp / 95f).coerceIn(0.6f, 1f)
@@ -315,7 +323,7 @@ class WidgetArt(private val c: Context) {
     /** One line of the list: portrait, name and date, days left. */
     fun row(ch: Character, wDp: Int, hDp: Int): Bitmap {
         val w = (wDp * d).toInt(); val h = (hDp * d).toInt()
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val out = blank(w, h)
         val g = Canvas(out)
         val fw = 38 * d; val fh = 46 * d // the frame; the picture is inside it with a small gap
         val line = d; val inset = 2.5f * d

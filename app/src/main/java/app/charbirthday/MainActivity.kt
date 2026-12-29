@@ -139,10 +139,7 @@ class WidgetConfigActivity : ComponentActivity() {
             AppTheme {
                 ConfigScreen { ch ->
                     Widgets.choose(id, ch)
-                    val m = AppWidgetManager.getInstance(this)
-                    m.getAppWidgetInfo(id)?.let { info ->
-                        Widgets.kinds.find { it.name == info.provider.className }?.let { Widgets.update(this, m, id, it) }
-                    }
+                    Widgets.updateAll(this)
                     setResult(Activity.RESULT_OK, result)
                     finish()
                 }

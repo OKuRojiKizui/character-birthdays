@@ -1,6 +1,9 @@
 package app.charbirthday
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,9 +47,14 @@ object Pack {
 
     /** Brings all of them back after "Delete all data". */
     suspend fun restore(c: Context) {
-        withContext(background) { load(c, true) }
-        off = false
+        restoring = true
+        try {
+            withContext(background) { load(c, true) }
+            off = false
+        } finally { restoring = false }
     }
+    var restoring by mutableStateOf(false)
+        private set
 
     /** What is in each picture file, to tell the same picture under another name. */
     fun marks(list: List<Character>) = list.flatMap { it.images }.associateWith { name ->

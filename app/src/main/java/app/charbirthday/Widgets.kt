@@ -9,7 +9,10 @@ import android.view.View
 import android.widget.RemoteViews
 
 abstract class BirthdayWidget : AppWidgetProvider() {
-    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = ids.forEach { Widgets.update(c, m, it, javaClass) }
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+        ids.forEach { Widgets.update(c, m, it, javaClass) }
+        Alarms.hourly(c, Store.together().size > 1)
+    }
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: Bundle) = Widgets.update(c, m, id, javaClass)
     override fun onDeleted(c: Context, ids: IntArray) = ids.forEach { Widgets.choose(it, null); Widgets.forget(it) }
 }
@@ -62,14 +65,23 @@ object Widgets {
         val shared = if (pinned == null) turn(Store.together(), taps = taps(id)) else emptyList()
         val ch = pinned ?: shared.firstOrNull() ?: Store.lead()
         val more = (shared.size - 1).coerceAtLeast(0)
-        // A phone on its side gives the widget a wider, lower box.
-        val side = build(c, kind, size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w), size(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h), ch, more, id)
-        m.updateAppWidget(id, RemoteViews(side, build(c, kind, w, h, ch, more, id)))
+        m.updateAppWidget(id, both(c, kind, w, h, size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w), size(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h), ch, more, id))
+    }
+
+    /** For the phone upright, [w] x [h], and on its side, where the widget gets a wider, lower box. */
+    fun both(c: Context, kind: Class<*>, w: Int, h: Int, sideW: Int, sideH: Int, ch: Character?, more: Int, id: Int): RemoteViews {
+        // Android refuses a widget whose pictures take more than one and a half screens, 4 bytes a dot; some room is left.
+        val most = c.resources.displayMetrics.let { it.widthPixels.toLong() * it.heightPixels * 6 } * 95 / 100
+        for (fine in listOf(1f, 0.8f, 0.65f, 0.5f, 0.4f)) {
+            val art = WidgetArt(c, fine); val art2 = WidgetArt(c, fine)
+            val views = RemoteViews(build(c, kind, sideW, sideH, ch, more, id, art), build(c, kind, w, h, ch, more, id, art2))
+            if (art.used + art2.used <= most) return views
+        }
+        return WidgetArt(c, 0.3f).let { RemoteViews(build(c, kind, sideW, sideH, ch, more, id, it), build(c, kind, w, h, ch, more, id, WidgetArt(c, 0.3f))) }
     }
 
     /** [more]: how many others share the birthday of [ch]. The list works that out itself. */
-    fun build(c: Context, kind: Class<*>, wDp: Int, hDp: Int, ch: Character?, more: Int = 0, id: Int = 0): RemoteViews {
-        val art = WidgetArt(c)
+    fun build(c: Context, kind: Class<*>, wDp: Int, hDp: Int, ch: Character?, more: Int = 0, id: Int = 0, art: WidgetArt = WidgetArt(c)): RemoteViews {
         val w = wDp.coerceIn(60, 900)
         val h = hDp.coerceIn(60, 900)
         return when (kind) {
