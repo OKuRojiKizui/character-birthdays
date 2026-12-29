@@ -1,92 +1,154 @@
 # Hoshibi
 
-An Android app that reminds you of game characters' birthdays, with pictures and home screen widgets. Android 9 or newer. Free, no ads, no account. Up to version 1.11 it was called Character Birthdays.
+Hoshibi is an Android app that remembers the birthdays of game characters. It reminds you in time and shows their pictures on your home screen.
 
-**[Download the latest version](https://github.com/OKuRojiKizui/character-birthdays/releases/latest)**
+**[Download Hoshibi](https://github.com/OKuRojiKizui/character-birthdays/releases/latest)** · Android 9 or newer · free, no ads, no account · [ภาษาไทย](#ภาษาไทย)
 
-[ภาษาไทย](#ภาษาไทย)
+## What it does
 
-## Install and update
+- **Reminders** on the day, one day before and seven days before, at the time you choose.
+- **Four home screen widgets:** picture and countdown, countdown, photo frame, and upcoming birthdays. They take their colours from the character's picture.
+- **An album for each character.** Widgets can show another picture every day.
+- **A calendar** with the characters' faces on their birthdays.
+- **A small celebration** on the day: falling stars and a greeting.
+- **Shared birthdays:** the characters take turns in the widgets. Tap "+1" to see the next one.
+- **Unknown birthdays** can be left open and filled in later.
+- **Eight languages:** English, Thai, Japanese, Korean, Simplified and Traditional Chinese, Spanish and Indonesian.
 
-1. On the phone, open the link above and download the `.apk` file.
-2. Open it. If Android asks, allow installing from this source.
-3. Later: Settings > App updates > Check for updates. Your own characters and pictures are kept.
-4. For new characters, pictures and corrected birthdays only, tap Settings > App updates > Update characters. What you changed yourself is kept.
+## Install
 
-## Languages and other games
+1. On your phone, open the [download page](https://github.com/OKuRojiKizui/character-birthdays/releases/latest) and download the `.apk` file.
+2. Open the file. If Android asks, allow installing from this source.
+3. Open Hoshibi and allow notifications.
 
-- **Languages:** English, Thai, Japanese, Korean, Simplified and Traditional Chinese, Spanish and Indonesian. Pick one in Settings > Language. Names and notes that you typed do not change. The words are in `app/src/main/res/values-*/strings.xml`; corrections are welcome.
-- **Another game:** Settings > Start over > Delete all data empties the app, and updates then add no characters. You can bring the original ones back in the same place.
+The app comes with a set of characters. You can change them, delete them or add your own.
 
-## What the app can and cannot do
+## Keep it up to date
 
-All of the app's code is in this repository, so you can check each of these.
+Both buttons are in Settings > App updates.
 
-- **Internet:** used only when you tap "Check for updates", "Update" or "Update characters". It reads this repository's releases and downloads the new version or the new characters. The code is in [Updates.kt](app/src/main/java/app/charbirthday/Updates.kt).
-- **Your data:** characters, pictures and notes are kept in the app's own storage and are never uploaded by the app. They leave it only when you use "Send data" or "Save backup". If backup is turned on in Android itself, Android may include the app's data in your own device backup.
-- **No tracking:** there are no ads, analytics or crash reporting. The only libraries are Google's AndroidX and Compose, and Kotlin; see [build.gradle.kts](app/build.gradle.kts).
-- **Your photos:** the app has no permission to look through your gallery. It gets only the pictures you pick.
+| Button | What you get |
+| --- | --- |
+| Check for updates | A new version of the app |
+| Update characters | Only new characters, pictures and corrected birthdays |
 
-Permissions, from [AndroidManifest.xml](app/src/main/AndroidManifest.xml):
+Your own characters, pictures and changes are kept.
 
-| Permission | Why |
+## Common questions
+
+**Can I use it for another game?**
+Yes. Settings > Start over > Delete all data empties the app, and updates then add no characters. You can bring the original ones back in the same place.
+
+**How do I move everything to another phone?**
+Use Settings > Send to another phone > Send data. On the other phone, install the app, tap Import data and open the file.
+
+**A translation is wrong. Can I correct it?**
+Please do. The words are in `app/src/main/res/values-*/strings.xml`.
+
+## Is it safe?
+
+All of the app's code is in this repository, so you can check each of these points.
+
+- **Internet:** used only when you tap an update button. The app then reads this repository's releases and downloads what you asked for. See [Updates.kt](app/src/main/java/app/charbirthday/Updates.kt).
+- **Your data:** the app never uploads your characters, pictures or notes. They leave it only when you send or back them up yourself. If Android's own backup is on, Android may include them in your device backup.
+- **No tracking:** no ads, analytics or crash reports. The only libraries are Kotlin and Google's AndroidX and Compose. See [build.gradle.kts](app/build.gradle.kts).
+- **Your photos:** the app sees only the pictures you pick, not your gallery.
+
+These are the permissions in [AndroidManifest.xml](app/src/main/AndroidManifest.xml):
+
+| Permission | Why it is needed |
 | --- | --- |
 | Notifications | Birthday reminders |
-| Exact alarms, run at startup | Reminders come at the time you set, also after a restart; widgets change on the hour when characters share a birthday |
-| Internet | Checking for and downloading updates and characters |
-| Install apps | Handing a downloaded update to Android, which always asks you first |
+| Exact alarms, run at startup | Reminders on time, also after a restart; widgets that take turns on the hour |
+| Internet | Updates of the app and the characters |
+| Install apps | Passing a downloaded update to Android, which always asks you first |
 
-## Check your download
+### Check your download
 
 Version 1.13, `Hoshibi-1.13.apk`
 
 - SHA-256 of the file: `281d366f6775b3923ed11921673a63574bf776802c92d527ccf0864ab26561a8`
 - SHA-256 of the signing certificate: `1b7a62de9ded646a3fe89efd259477da973632b8c3a9908e623b38d682a06105`
 
-GitHub also shows the file's SHA-256 on the release page. Android refuses an update that is signed with another key, and the app checks this before it opens the installer.
+GitHub shows the file's SHA-256 on the release page too. Android refuses an update signed with another key.
 
-## Build it yourself
+## For developers
 
 You need JDK 17 and Android SDK 35.
 
-    ./gradlew testDebugUnitTest assembleRelease
+    ./gradlew testDebugUnitTest assembleDebug
 
-The result is not signed, because the signing key is not published. It cannot be installed over the released app; for trying it out, build `assembleDebug` and uninstall the released app first.
+The signing key is not published, so your own build cannot be installed over the released app. Uninstall that one first.
 
-`app/src/main/assets/pack.zip` holds the characters and pictures that come with the app. It is a file made with "Save backup" in the app.
+The characters that come with the app are in `app/src/main/assets/pack.zip`, a file made with Save backup in the app.
 
-## Publish new characters
+<details>
+<summary>Publishing new characters (for the owner of this repository)</summary>
 
-For the owner of this repository. No new version of the app is needed.
-
-1. In the app, add or change the characters, then tap Settings > Save backup. This makes a `.zip` file.
+1. Change the characters in the app, then tap Settings > Save backup. This makes a `.zip` file.
 2. Open the [Characters release](https://github.com/OKuRojiKizui/character-birthdays/releases/tag/characters), choose Edit, add the file and save. The app takes the `.zip` file that was added last.
-3. Keep the tag `characters` and keep "Set as a pre-release" on. Otherwise the app cannot find the characters, or takes this release for a new version.
+3. Keep the tag `characters` and keep "Set as a pre-release" on. Otherwise the update buttons stop working properly.
 
-Everything in the file becomes public, including the notes you typed.
+Everything in the file becomes public, including notes.
+
+</details>
 
 ## License
 
-The code is under the [MIT License](LICENSE). This is an unofficial fan app: character names and artwork, including the pictures in `pack.zip` and the data made from them, belong to their owners and are **not** covered by that license. If you own something here and want it removed, please open an issue.
+The code is under the [MIT License](LICENSE).
+
+Hoshibi is an unofficial fan app. Character names and artwork, including the pictures in `pack.zip` and the data made from them, belong to their owners and are **not** covered by that license. If you own something here and want it removed, please open an issue.
 
 Also included: the Anuphan font ([SIL Open Font License](app/src/main/assets/OFL-Anuphan.txt)) and face detection data from lbpcascade_animeface by nagadomi ([MIT License](app/src/main/res/raw/animeface_license.txt)).
 
+---
+
 ## ภาษาไทย
 
-แอปแจ้งเตือนวันเกิดตัวละครในเกม มีภาพและวิดเจ็ต ใช้ได้กับ Android 9 ขึ้นไป ฟรี ไม่มีโฆษณา ไม่ต้องสมัครบัญชี
+Hoshibi เป็นแอป Android ที่จำวันเกิดตัวละครในเกมให้คุณ แจ้งเตือนเมื่อใกล้ถึงวัน และแสดงภาพตัวละครบนหน้าจอหลัก
 
-**[โหลดรุ่นล่าสุด](https://github.com/OKuRojiKizui/character-birthdays/releases/latest)** แล้วเปิดไฟล์ `.apk` ในมือถือ ครั้งต่อไปอัปเดตได้ที่ Settings > App updates (ก่อนรุ่น 1.12 แอปนี้ชื่อ Character Birthdays)
+**[ดาวน์โหลด Hoshibi](https://github.com/OKuRojiKizui/character-birthdays/releases/latest)** · Android 9 ขึ้นไป · ฟรี ไม่มีโฆษณา ไม่ต้องสมัครบัญชี
 
-ถ้าต้องการแค่ตัวละคร ภาพ หรือวันเกิดที่แก้ใหม่ กด Update characters ในหน้าเดียวกัน ข้อมูลที่คุณแก้เองจะไม่ถูกทับ
+### ทำอะไรได้บ้าง
 
-เลือกภาษาได้ 8 ภาษาที่ Settings > Language ชื่อและบันทึกที่พิมพ์เองจะไม่เปลี่ยน ถ้าจะใช้กับเกมอื่น กด Delete all data ที่ท้ายหน้า Settings เพื่อล้างข้อมูลแล้วเริ่มใหม่
+- แจ้งเตือนในวันเกิด ล่วงหน้า 1 วัน และล่วงหน้า 7 วัน ตามเวลาที่คุณตั้ง
+- มีวิดเจ็ต 4 แบบ สีเปลี่ยนตามภาพของตัวละคร
+- ใส่ได้หลายภาพต่อตัวละคร และมีปฏิทินที่แสดงหน้าตัวละคร
+- ในวันเกิดจะมีดาวโปรยและคำอวยพร
+- ถ้าเกิดวันเดียวกัน ตัวละครจะสลับกันแสดงในวิดเจ็ต แตะ "+1" เพื่อดูตัวถัดไป
+- เพิ่มตัวละครที่ยังไม่ทราบวันเกิดไว้ก่อนได้
+- เลือกได้ 8 ภาษา รวมภาษาไทย
 
-โค้ดทั้งหมดของแอปอยู่ในหน้านี้ ตรวจได้ทุกข้อ:
+### ติดตั้ง
 
-- ใช้อินเทอร์เน็ตเฉพาะตอนกดเช็ก โหลดอัปเดต หรืออัปเดตตัวละคร
-- แอปไม่อัปโหลดตัวละคร ภาพ หรือบันทึกของคุณ ข้อมูลออกจากแอปเมื่อคุณกดส่งหรือสำรองเองเท่านั้น (ถ้าเปิดการสำรองข้อมูลของ Android ไว้ Android อาจรวมข้อมูลแอปในการสำรองของคุณ)
+1. เปิดลิงก์ดาวน์โหลดด้านบนในมือถือ แล้วโหลดไฟล์ `.apk`
+2. เปิดไฟล์ ถ้า Android ถาม ให้อนุญาตการติดตั้งจากแหล่งนี้
+3. เปิด Hoshibi แล้วอนุญาตการแจ้งเตือน
+
+ถ้าแอปยังไม่เป็นภาษาไทย เปลี่ยนได้ที่ Settings > Language
+
+### อัปเดต
+
+ทั้งสองปุ่มอยู่ที่ ตั้งค่า > อัปเดตแอป
+
+- **ตรวจหาอัปเดต** รับแอปรุ่นใหม่
+- **อัปเดตตัวละคร** รับเฉพาะตัวละคร ภาพ และวันเกิดที่แก้ใหม่
+
+ตัวละคร ภาพ และสิ่งที่คุณแก้เองจะยังอยู่
+
+### ใช้กับเกมอื่น หรือย้ายเครื่อง
+
+- **ใช้กับเกมอื่น:** กด ตั้งค่า > เริ่มใหม่ > ล้างข้อมูลทั้งหมด แล้วเพิ่มตัวละครของคุณเอง
+- **ย้ายไปเครื่องอื่น:** กด ตั้งค่า > ส่งไปเครื่องอื่น > ส่งข้อมูล แล้วเปิดไฟล์นั้นด้วยปุ่ม นำเข้าข้อมูล ในเครื่องใหม่
+
+### ปลอดภัยไหม
+
+โค้ดทั้งหมดอยู่ในหน้านี้ ตรวจได้ทุกข้อ
+
+- ใช้อินเทอร์เน็ตเฉพาะตอนที่คุณกดปุ่มอัปเดต
+- แอปไม่อัปโหลดตัวละคร ภาพ หรือบันทึกของคุณ ข้อมูลจะออกจากแอปเมื่อคุณส่งหรือสำรองเอง ถ้าเปิดการสำรองข้อมูลของ Android ไว้ Android อาจรวมข้อมูลแอปไปด้วย
 - ไม่มีโฆษณาหรือตัวติดตามการใช้งาน
-- เข้าถึงเฉพาะภาพที่คุณเลือก ไม่ได้ดูทั้งคลังภาพ
-- Android จะถามก่อนติดตั้งอัปเดตทุกครั้ง
+- แอปเห็นเฉพาะภาพที่คุณเลือก ไม่ได้ดูทั้งคลังภาพ
+- Android จะถามคุณก่อนติดตั้งอัปเดตทุกครั้ง
 
 แอปนี้แฟน ๆ ทำขึ้นเอง ไม่ใช่ของทางการ ชื่อและภาพตัวละครเป็นของเจ้าของลิขสิทธิ์
