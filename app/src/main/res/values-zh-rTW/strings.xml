@@ -40,6 +40,7 @@
     <string name="search">搜尋角色</string>
     <string name="search_hint">以名字搜尋</string>
     <string name="search_close">關閉搜尋</string>
+    <string name="to_top">回到頂端</string>
     <string name="coming_up">接下來</string>
     <string name="no_match">沒有叫這個名字的角色</string>
     <string name="month_before">上個月</string>

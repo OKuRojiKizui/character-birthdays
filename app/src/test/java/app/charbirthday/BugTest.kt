@@ -142,8 +142,21 @@ class BugScreenTest : Base() {
         wait.countDown()
         for (i in 1..200) { shadowOf(android.os.Looper.getMainLooper()).idle(); if (!Pack.restoring) break; Thread.sleep(100) }
         assertFalse(Pack.off)
-        assertEquals(32, Store.characters.size)
+        assertEquals(34, Store.characters.size)
         Store.save(c, emptyList()) // so that the worker does not go on looking for faces
+    }
+
+    /** The button is there only far down, and goes all the way back. */
+    @Test fun backToTheTop() {
+        Store.save(c, (1..30).map { Character(id = "$it", name = "No $it", day = it, month = 5) })
+        ui.setContent { AppTheme { Root() } }
+        ui.waitForIdle()
+        ui.onNodeWithContentDescription("Back to top").assertDoesNotExist()
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(28); ui.waitForIdle()
+        ui.onNodeWithContentDescription("Search characters").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Back to top").performClick(); ui.waitForIdle()
+        ui.onNodeWithContentDescription("Search characters").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Back to top").assertDoesNotExist()
     }
 
     /** Turning the phone must not take the two buttons out of an untouched form. */

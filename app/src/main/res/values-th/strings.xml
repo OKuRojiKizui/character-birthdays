@@ -40,6 +40,7 @@
     <string name="search">ค้นหาตัวละคร</string>
     <string name="search_hint">ค้นหาด้วยชื่อ</string>
     <string name="search_close">ปิดการค้นหา</string>
+    <string name="to_top">กลับขึ้นบนสุด</string>
     <string name="coming_up">ลำดับต่อไป</string>
     <string name="no_match">ไม่มีตัวละครชื่อนี้</string>
     <string name="month_before">เดือนก่อน</string>

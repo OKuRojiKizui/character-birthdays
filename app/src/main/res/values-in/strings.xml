@@ -40,6 +40,7 @@
     <string name="search">Cari karakter</string>
     <string name="search_hint">Cari nama</string>
     <string name="search_close">Tutup pencarian</string>
+    <string name="to_top">Kembali ke atas</string>
     <string name="coming_up">Berikutnya</string>
     <string name="no_match">Tidak ada karakter dengan nama itu</string>
     <string name="month_before">Bulan sebelumnya</string>

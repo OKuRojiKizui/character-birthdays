@@ -40,6 +40,7 @@
     <string name="search">キャラクターを検索</string>
     <string name="search_hint">名前で検索</string>
     <string name="search_close">検索を閉じる</string>
+    <string name="to_top">一番上に戻る</string>
     <string name="coming_up">これからの誕生日</string>
     <string name="no_match">その名前のキャラクターはいません</string>
     <string name="month_before">前の月</string>

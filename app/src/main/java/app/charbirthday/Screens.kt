@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -89,7 +92,10 @@ fun HomeScreen(open: (String) -> Unit, add: () -> Unit) {
     val list = rememberLazyListState()
     val past = with(LocalDensity.current) { 230.dp.roundToPx() }
     val covered by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > past } }
-    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 12.dp)) {
+    val far by remember { derivedStateOf { list.firstVisibleItemIndex > 2 } }
+    val scope = rememberCoroutineScope()
+    // Room below the last card for the button that goes back up.
+    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 72.dp)) {
         if (q == null) item(key = "hero") {
             val first = all.firstOrNull() ?: unknown.first()
             val tone = toneOf(first.images.firstOrNull())
@@ -130,6 +136,12 @@ fun HomeScreen(open: (String) -> Unit, add: () -> Unit) {
         items(rest, key = { it.id }) { ch -> PersonCard(ch, day) { open(ch.id) } }
     }
     if (covered) StatusStrip()
+    // In the middle: the names and days are on the right, the faces on the left.
+    if (far) Box(Modifier.fillMaxSize().padding(bottom = 12.dp), Alignment.BottomCenter) {
+        Box(Modifier.shadow(8.dp, CircleShape)) {
+            RoundIcon(Icons.Default.KeyboardArrowUp, t(R.string.to_top), toneOf(Store.lead()?.images?.firstOrNull()).pale, Ink) { scope.launch { list.animateScrollToItem(0) } }
+        }
+    }
 }
 
 @Composable

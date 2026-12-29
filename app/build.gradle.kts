@@ -18,8 +18,8 @@ android {
         applicationId = "app.charbirthday"
         minSdk = 28
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.13"
+        versionCode = 15
+        versionName = "1.14"
         // Where "Check for updates" looks. updateApi is only for testing against a server on this computer.
         val repo = providers.gradleProperty("updateRepo").getOrElse("")
         val api = providers.gradleProperty("updateApi").getOrElse(if (repo.isEmpty()) "" else "https://api.github.com/repos/$repo/releases/latest")

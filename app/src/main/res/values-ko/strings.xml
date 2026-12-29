@@ -40,6 +40,7 @@
     <string name="search">캐릭터 검색</string>
     <string name="search_hint">이름으로 검색</string>
     <string name="search_close">검색 닫기</string>
+    <string name="to_top">맨 위로</string>
     <string name="coming_up">다가오는 생일</string>
     <string name="no_match">해당 이름의 캐릭터가 없습니다</string>
     <string name="month_before">이전 달</string>

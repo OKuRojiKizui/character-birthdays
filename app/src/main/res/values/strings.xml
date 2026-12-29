@@ -43,6 +43,7 @@
     <string name="search">Search characters</string>
     <string name="search_hint">Search by name</string>
     <string name="search_close">Close search</string>
+    <string name="to_top">Back to top</string>
     <string name="coming_up">Coming up</string>
     <string name="no_match">No character with that name</string>
     <string name="month_before">Previous month</string>

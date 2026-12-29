@@ -207,7 +207,7 @@ class DataTest : Base() {
         background = object : kotlinx.coroutines.CoroutineDispatcher() { override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) = Unit } // no search for faces here
         // A new phone.
         Roster.seed(c); openPack()
-        assertEquals(32, Store.characters.size); assertEquals(17, Store.upcoming().size)
+        assertEquals(34, Store.characters.size); assertEquals(17, Store.upcoming().size)
         fun files() = Store.imageDir.list()!!.toSet()
         fun shown() = Store.characters.flatMap { it.images }
         assertEquals(62, shown().size); assertEquals(shown().toSet(), files())
@@ -226,7 +226,7 @@ class DataTest : Base() {
         Roster.seed(c)
         Store.save(c, Store.characters.filter { it.name != "Asakura Mai" } + Character(id = "own", name = "sakaba yuki", day = 3, month = 4) + Character(name = "Mine"))
         openPack()
-        assertEquals(32, Store.characters.size) // 16 + 15 (one of them is "own") + Mine
+        assertEquals(34, Store.characters.size) // 16 + 17 (one of them is "own") + Mine
         assertTrue(Store.characters.none { it.name == "Asakura Mai" })
         Store.byId("own")!!.let { assertEquals(2, it.images.size); assertEquals(3, it.day) }
         assertEquals(2, Store.characters.single { it.name == "Haibara Nono" }.images.size)
@@ -255,7 +255,7 @@ class DataTest : Base() {
         // The original ones come back beside them, also those deleted before.
         val new = Backup.unpack(File("src/main/assets/pack.zip").inputStream())
         Pack.add(c, new, Pack.marks(new), true); Pack.off = false
-        assertEquals(33, Store.characters.size); assertEquals(62, Store.imageDir.list()!!.size)
+        assertEquals(35, Store.characters.size); assertEquals(62, Store.imageDir.list()!!.size)
         val was = Store.characters; openPack(); assertEquals(was, Store.characters)
     }
 

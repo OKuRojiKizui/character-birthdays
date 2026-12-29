@@ -43,6 +43,7 @@
     <string name="search">Buscar personajes</string>
     <string name="search_hint">Buscar por nombre</string>
     <string name="search_close">Cerrar búsqueda</string>
+    <string name="to_top">Volver arriba</string>
     <string name="coming_up">A continuación</string>
     <string name="no_match">No hay ningún personaje con ese nombre</string>
     <string name="month_before">Mes anterior</string>
