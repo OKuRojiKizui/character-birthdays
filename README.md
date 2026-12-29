@@ -65,9 +65,9 @@ These are the permissions in [AndroidManifest.xml](app/src/main/AndroidManifest.
 
 ### Check your download
 
-Version 1.13, `Hoshibi-1.13.apk`
+Version 1.14, `Hoshibi-1.14.apk`
 
-- SHA-256 of the file: `281d366f6775b3923ed11921673a63574bf776802c92d527ccf0864ab26561a8`
+- SHA-256 of the file: `ca3ba369a11de562dc66696cc3cc7ba38ca5051b253a622934666a30e84837a6`
 - SHA-256 of the signing certificate: `1b7a62de9ded646a3fe89efd259477da973632b8c3a9908e623b38d682a06105`
 
 GitHub shows the file's SHA-256 on the release page too. Android refuses an update signed with another key.
