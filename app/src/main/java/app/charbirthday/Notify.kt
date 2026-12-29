@@ -1,0 +1,126 @@
+package app.charbirthday
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+private const val DAILY = "app.charbirthday.DAILY"
+private const val MIDNIGHT = "app.charbirthday.MIDNIGHT"
+private const val SNOOZE = "app.charbirthday.SNOOZE"
+private const val REMIND = "app.charbirthday.REMIND"
+private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+object Alarms {
+    fun nextAt(time: LocalTime, now: LocalDateTime): LocalDateTime {
+        val t = now.toLocalDate().atTime(time)
+        return if (t.isAfter(now)) t else t.plusDays(1)
+    }
+
+    fun schedule(c: Context) {
+        val now = LocalDateTime.now()
+        set(c, nextAt(LocalTime.of(Store.hour, Store.minute), now), Intent(c, AlarmReceiver::class.java).setAction(DAILY))
+        set(c, nextAt(LocalTime.of(0, 0, 5), now), Intent(c, AlarmReceiver::class.java).setAction(MIDNIGHT))
+    }
+
+    fun set(c: Context, at: LocalDateTime, i: Intent) {
+        val am = c.getSystemService(AlarmManager::class.java)
+        val ms = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val pi = PendingIntent.getBroadcast(c, 0, i, FLAGS)
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+    }
+}
+
+object Notify {
+    private const val CHANNEL = "birthdays"
+
+    fun createChannel(c: Context) = c.getSystemService(NotificationManager::class.java)
+        .createNotificationChannel(NotificationChannel(CHANNEL, "Character birthdays", NotificationManager.IMPORTANCE_HIGH))
+
+    fun allowed(c: Context) = c.getSystemService(NotificationManager::class.java).areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+
+    /** Characters to announce on [today], given which lead times are switched on. */
+    fun due(list: List<Character>, today: LocalDate, on: (Int) -> Boolean) =
+        list.filter { it.known && it.notify && it.daysLeft(today).let { d -> d in listOf(0, 1, 7) && on(d) } }
+
+    fun daily(c: Context) {
+        val today = LocalDate.now()
+        due(Store.characters, today, Store::offsetOn).forEach { show(c, it, it.next(today)) }
+        Store.prefs.edit().putString("notified", today.toString()).apply()
+    }
+
+    fun title(ch: Character, date: LocalDate, today: LocalDate): String =
+        when (val d = ChronoUnit.DAYS.between(today, date).toInt()) {
+            0 -> "Today is ${ch.name}'s birthday"
+            1 -> "Tomorrow is ${ch.name}'s birthday"
+            in 2..400 -> "${ch.name}'s birthday is in $d days"
+            else -> "${ch.name}'s birthday has passed"
+        }
+
+    fun show(c: Context, ch: Character, date: LocalDate) {
+        if (!allowed(c)) return
+        val snooze = Intent(c, AlarmReceiver::class.java).setAction(SNOOZE).setData(Uri.parse("char:${ch.id}")).putExtra("date", date.toString())
+        val text = ch.note.ifBlank { Dates.full(date) }
+        val b = NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setColor(c.getColor(R.color.night))
+            .setContentTitle(title(ch, date, LocalDate.now()))
+            .setContentText(text)
+            .setContentIntent(open(c, ch.id))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(0, "Remind me in 1 hour", PendingIntent.getBroadcast(c, 0, snooze, FLAGS))
+        val pic = ch.images.firstOrNull()
+        val face = Face.of(ch, pic)
+        val big = Store.cropped(pic, 800, 400, face, room = 3f)
+        if (big != null) b.setLargeIcon(Store.cropped(pic, 192, 192, face, room = 2f))
+            .setStyle(NotificationCompat.BigPictureStyle().bigPicture(big).setSummaryText(text))
+        else b.setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        c.getSystemService(NotificationManager::class.java).notify(ch.id.hashCode(), b.build())
+    }
+
+    fun open(c: Context, id: String?): PendingIntent = PendingIntent.getActivity(
+        c, 0, Intent(c, MainActivity::class.java).setData(Uri.parse("char:${id ?: ""}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), FLAGS,
+    )
+}
+
+class AlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        val ch = Store.byId(i.data?.schemeSpecificPart)
+        when (i.action) {
+            DAILY -> { Notify.daily(c); Alarms.schedule(c) }
+            MIDNIGHT -> { Widgets.updateAll(c); Alarms.schedule(c) }
+            SNOOZE -> if (ch != null) {
+                c.getSystemService(NotificationManager::class.java).cancel(ch.id.hashCode())
+                Alarms.set(c, LocalDateTime.now().plusHours(1), Intent(i).setAction(REMIND))
+            }
+            REMIND -> if (ch != null && ch.known) Notify.show(c, ch, LocalDate.parse(i.getStringExtra("date")))
+        }
+    }
+}
+
+class SystemReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        // The phone was off at reminder time: announce now, once.
+        val missed = !LocalTime.now().isBefore(LocalTime.of(Store.hour, Store.minute)) && Store.prefs.getString("notified", "") != LocalDate.now().toString()
+        if (i.action == Intent.ACTION_BOOT_COMPLETED && missed) Notify.daily(c)
+        Alarms.schedule(c)
+        Widgets.updateAll(c)
+    }
+}
