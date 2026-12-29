@@ -12,6 +12,11 @@ An Android app that reminds you of game characters' birthdays, with pictures and
 2. Open it. If Android asks, allow installing from this source.
 3. Later: Settings > App updates > Check for updates. Your own characters and pictures are kept.
 
+## Languages and other games
+
+- **Languages:** English, Thai, Japanese, Korean, Simplified and Traditional Chinese, Spanish and Indonesian. Pick one in Settings > Language. Names and notes that you typed do not change. The words are in `app/src/main/res/values-*/strings.xml`; corrections are welcome.
+- **Another game:** Settings > Start over > Delete all data empties the app, and updates then add no characters. You can bring the original ones back in the same place.
+
 ## What the app can and cannot do
 
 All of the app's code is in this repository, so you can check each of these.
@@ -32,9 +37,9 @@ Permissions, from [AndroidManifest.xml](app/src/main/AndroidManifest.xml):
 
 ## Check your download
 
-Version 1.10, `CharacterBirthday-1.10.apk`
+Version 1.11, `CharacterBirthday-1.11.apk`
 
-- SHA-256 of the file: `7ef8b95346b003b430795552d7744dac7bdc61d357117fdace8e19a8601297d8`
+- SHA-256 of the file: `dd5b7239b9fad22704507898e1034f31e4b870ae364e10884ff1cb01435037f4`
 - SHA-256 of the signing certificate: `1b7a62de9ded646a3fe89efd259477da973632b8c3a9908e623b38d682a06105`
 
 GitHub also shows the file's SHA-256 on the release page. Android refuses an update that is signed with another key, and the app checks this before it opens the installer.
@@ -60,6 +65,8 @@ Also included: the Anuphan font ([SIL Open Font License](app/src/main/assets/OFL
 แอปแจ้งเตือนวันเกิดตัวละครในเกม มีภาพและวิดเจ็ต ใช้ได้กับ Android 9 ขึ้นไป ฟรี ไม่มีโฆษณา ไม่ต้องสมัครบัญชี
 
 **[โหลดรุ่นล่าสุด](https://github.com/OKuRojiKizui/character-birthdays/releases/latest)** แล้วเปิดไฟล์ `.apk` ในมือถือ ครั้งต่อไปอัปเดตได้ที่ Settings > App updates
+
+เลือกภาษาได้ 8 ภาษาที่ Settings > Language ชื่อและบันทึกที่พิมพ์เองจะไม่เปลี่ยน ถ้าจะใช้กับเกมอื่น กด Delete all data ที่ท้ายหน้า Settings เพื่อล้างข้อมูลแล้วเริ่มใหม่
 
 โค้ดทั้งหมดของแอปอยู่ในหน้านี้ ตรวจได้ทุกข้อ:
 
