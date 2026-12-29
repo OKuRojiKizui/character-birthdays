@@ -77,10 +77,10 @@ fun HomeScreen(open: (String) -> Unit, add: () -> Unit) {
         Modifier.fillMaxSize().background(Ink).statusBarsPadding().padding(28.dp), Arrangement.Center, Alignment.CenterHorizontally,
     ) {
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_star), null, Modifier.size(200.dp))
-        Text("No characters yet", style = Title, color = White)
-        Text("Add a character with a picture and birthday, or import data from another phone in Settings.", color = Mute, textAlign = TextAlign.Center)
+        Text(t(R.string.none_yet), style = Title, color = White)
+        Text(t(R.string.none_yet_text), color = Mute, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
-        Pill("Add character", bg = Sky, fg = Ink, onClick = add)
+        Pill(t(R.string.add_character), bg = Sky, fg = Ink, onClick = add)
     }
 
     val list = rememberLazyListState()
@@ -94,28 +94,28 @@ fun HomeScreen(open: (String) -> Unit, add: () -> Unit) {
                 Poster(first, first.images.firstOrNull(), 900, 380, line = tone.pale, modifier = Modifier.travels(first.id))
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 322.dp)) {
                     Row(Modifier.heightIn(min = 84.dp), verticalAlignment = Alignment.Bottom) {
-                        Label(if (first.known) "Next birthday" else Dates.UNKNOWN, Modifier.weight(1f), star = tone.onPage, alive = true)
+                        Label(if (first.known) t(R.string.next_birthday) else Dates.UNKNOWN, Modifier.weight(1f), star = tone.onPage, alive = true)
                         if (first.known) BigCount(first.daysLeft(day), tone.onPage)
                     }
                     Text(first.name, style = Title, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (first.known) Text(Dates.full(first.next(day)), color = Soft)
                 }
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), Arrangement.SpaceBetween) {
-                    RoundIcon(Icons.Default.Search, "Search characters") { query = "" }
-                    RoundIcon(Icons.Default.Add, "Add character", tone.pale, Ink, add)
+                    RoundIcon(Icons.Default.Search, t(R.string.search)) { query = "" }
+                    RoundIcon(Icons.Default.Add, t(R.string.add_character), tone.pale, Ink, add)
                 }
             }
         } else item(key = "search") {
             OutlinedTextField(
                 q, { query = it }, Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(16.dp), singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Sheet, focusedContainerColor = Sheet),
-                placeholder = { Text("Search by name") }, shape = Field,
-                trailingIcon = { IconButton({ query = null }) { Icon(Icons.Default.Close, "Close search") } },
+                placeholder = { Text(t(R.string.search_hint)) }, shape = Field,
+                trailingIcon = { IconButton({ query = null }) { Icon(Icons.Default.Close, t(R.string.search_close)) } },
             )
         }
         val people = if (q == null) all.drop(1) else (all + unknown).filter { it.name.contains(q.trim(), ignoreCase = true) }
-        if (q == null && people.isNotEmpty()) item(key = "next") { Label("Coming up", Modifier.padding(start = 20.dp, top = 26.dp, bottom = 4.dp), Head) }
-        if (q != null && people.isEmpty()) item(key = "none") { Text("No character with that name", Modifier.padding(20.dp), color = Soft) }
+        if (q == null && people.isNotEmpty()) item(key = "next") { Label(t(R.string.coming_up), Modifier.padding(start = 20.dp, top = 26.dp, bottom = 4.dp), Head) }
+        if (q != null && people.isEmpty()) item(key = "none") { Text(t(R.string.no_match), Modifier.padding(20.dp), color = Soft) }
         items(people, key = { it.id }) { ch -> PersonCard(ch, day) { open(ch.id) } }
         val rest = if (q != null) emptyList() else if (all.isEmpty()) unknown.drop(1) else unknown
         if (rest.isNotEmpty()) item(key = "unknown") { Label(Dates.UNKNOWN, Modifier.padding(start = 20.dp, top = 26.dp, bottom = 4.dp), Head) }
@@ -127,9 +127,9 @@ fun HomeScreen(open: (String) -> Unit, add: () -> Unit) {
 @Composable
 private fun BigCount(days: Int, color: Color, small: Color = Soft) = if (days < 2) Text(Dates.left(days), style = Title, color = color) else
     Row(Modifier.clearAndSetSemantics { contentDescription = Dates.left(days) }) {
-        Text("in", Modifier.alignByBaseline(), color = small)
-        Text("$days", Modifier.alignByBaseline().padding(horizontal = 8.dp), style = Numeral, fontSize = if (days < 100) 76.sp else 58.sp, color = color)
-        Text("days", Modifier.alignByBaseline(), color = small)
+        t(R.string.count_before).let { if (it.isNotEmpty()) Text(it, Modifier.alignByBaseline().padding(end = 8.dp), color = small) }
+        Text("$days", Modifier.alignByBaseline().padding(end = 8.dp), style = Numeral, fontSize = if (days < 100) 76.sp else 58.sp, color = color)
+        Text(t(R.string.count_after), Modifier.alignByBaseline(), color = small)
     }
 @Composable
 fun CalendarScreen(open: (String) -> Unit) {
@@ -147,12 +147,12 @@ fun CalendarScreen(open: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${Dates.months[ym.monthValue - 1]} ${ym.year}", Modifier.weight(1f), style = Title, color = White)
-                RoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month", Coal) { go(-1) }
+                Text(Dates.monthYear(ym), Modifier.weight(1f), style = Title, color = White)
+                RoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, t(R.string.month_before), Coal) { go(-1) }
                 Spacer(Modifier.width(8.dp))
-                RoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month", Coal) { go(1) }
+                RoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t(R.string.month_after), Coal) { go(1) }
             }
-            Row { listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, color = Mute, fontSize = 14.sp) } }
+            Row { Dates.week.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, color = Mute, fontSize = 14.sp, maxLines = 1) } }
             val lead = ym.atDay(1).dayOfWeek.value % 7
             for (w in 0 until (lead + ym.lengthOfMonth() + 6) / 7) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (i in 0..6) {
@@ -164,7 +164,7 @@ fun CalendarScreen(open: (String) -> Unit) {
                         Box(
                             Modifier.weight(1f).height(58.dp).clip(shape).background(Coal)
                                 .clickable { picked = n }
-                                .clearAndSetSemantics { contentDescription = Dates.dayMonth(n, ym.monthValue) + who.joinToString("") { ", ${it.name}'s birthday" } + if (isToday) ", today" else "" },
+                                .clearAndSetSemantics { contentDescription = Dates.dayMonth(n, ym.monthValue) + who.joinToString("") { ", " + t(R.string.birthday_of, it.name) } + if (isToday) ", " + t(R.string.today) else "" },
                             Alignment.Center,
                         ) {
                             if (who.isEmpty()) Text("$n", color = White) else BirthdayCell(who, n)
@@ -177,8 +177,8 @@ fun CalendarScreen(open: (String) -> Unit) {
         }
         Column(Modifier.padding(vertical = 18.dp)) {
             val list = if (picked == 0) born.toSortedMap().values.flatten() else born[picked].orEmpty()
-            Text(if (picked == 0) "Birthdays this month" else Dates.dayMonth(picked, ym.monthValue), Modifier.padding(horizontal = 20.dp), style = Head)
-            if (list.isEmpty()) Text(if (picked == 0) "No birthdays this month" else "No birthdays on this day", Modifier.padding(horizontal = 20.dp), color = Soft)
+            Text(if (picked == 0) t(R.string.month_birthdays) else Dates.dayMonth(picked, ym.monthValue), Modifier.padding(horizontal = 20.dp), style = Head)
+            if (list.isEmpty()) Text(if (picked == 0) t(R.string.month_none) else t(R.string.day_none), Modifier.padding(horizontal = 20.dp), color = Soft)
             list.forEach { ch -> PersonCard(ch, day) { open(ch.id) } }
         }
     }
@@ -212,49 +212,49 @@ fun DetailScreen(ch: Character, back: () -> Unit, edit: () -> Unit) {
             val covered by remember { derivedStateOf { scroll.value > past } }
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 Box(Modifier.travels(ch.id)) {
-                    Poster(ch, ch.images.getOrNull(i), 1200, tall, "Picture of ${ch.name}")
+                    Poster(ch, ch.images.getOrNull(i), 1200, tall, t(R.string.picture_of, ch.name))
                     Column(
                         Modifier.fillMaxWidth().align(Alignment.BottomStart)
                             .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to tone.dark.copy(alpha = 0.62f), 1f to tone.dark))
                             .padding(start = 20.dp, end = 20.dp, top = 90.dp, bottom = 12.dp),
                     ) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Label(if (ch.known) "Born ${ch.born}" else ch.born, Modifier.weight(1f).padding(bottom = 10.dp), star = tone.pale)
+                            Label(if (ch.known) t(R.string.born, ch.born) else ch.born, Modifier.weight(1f).padding(bottom = 10.dp), star = tone.pale)
                             if (ch.known) BigCount(ch.daysLeft(day), if (ch.daysLeft(day) == 0) tone.pale else White, Color(0xFFDDE0E8))
                         }
                         Text(ch.name, style = Title, fontSize = 36.sp, lineHeight = 48.sp)
                     }
                 }
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(20.dp)) {
-                    if (!ch.known) Pill("Add birthday", Modifier.fillMaxWidth(), tone.pale, Ink, onClick = edit)
-                    if (ch.note.isNotBlank()) Column { Text("My note", color = tone.pale, fontSize = 14.sp); Text(ch.note) }
+                    if (!ch.known) Pill(t(R.string.add_birthday), Modifier.fillMaxWidth(), tone.pale, Ink, onClick = edit)
+                    if (ch.note.isNotBlank()) Column { Text(t(R.string.my_note), color = tone.pale, fontSize = 14.sp); Text(ch.note) }
                     if (ch.images.size > 1) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Album", color = tone.pale, fontSize = 14.sp)
+                            Text(t(R.string.album), color = tone.pale, fontSize = 14.sp)
                             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                                 ch.images.forEachIndexed { n, name ->
-                                    FacePicture(name, Modifier.size(68.dp, 104.dp).border(if (n == i) 3.dp else 1.dp, if (n == i) tone.pale else Color(0x66FFFFFF), Arch).padding(4.dp).clip(Arch).clickable(onClickLabel = "Show picture ${n + 1}") { at = n }, ch, "Picture ${n + 1}", 2.6f)
+                                    FacePicture(name, Modifier.size(68.dp, 104.dp).border(if (n == i) 3.dp else 1.dp, if (n == i) tone.pale else Color(0x66FFFFFF), Arch).padding(4.dp).clip(Arch).clickable(onClickLabel = t(R.string.show_picture, n + 1)) { at = n }, ch, t(R.string.picture_n, n + 1), 2.6f)
                                 }
                             }
                         }
-                        if (i > 0) Pill("Use as main and widget picture", Modifier.fillMaxWidth(), tone.pale, Ink) {
+                        if (i > 0) Pill(t(R.string.use_as_main), Modifier.fillMaxWidth(), tone.pale, Ink) {
                             val name = ch.images[i]
                             Store.put(c, ch.copy(images = listOf(name) + (ch.images - name), fx = Face.AUTO_X, fy = Face.AUTO_Y))
                             at = 0
                         }
                     }
-                    TextButton({ ask = true }) { Text("Delete this character", color = Color(0xFFFFB4B4)) }
+                    TextButton({ ask = true }) { Text(t(R.string.delete_character), color = Color(0xFFFFB4B4)) }
                     Spacer(Modifier.navigationBarsPadding())
                 }
             }
             if (covered) StatusStrip(tone.dark)
             Row(Modifier.staysOnTop().fillMaxWidth().statusBarsPadding().padding(16.dp), Arrangement.SpaceBetween) {
-                RoundIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = back)
-                Pill("Edit", bg = tone.pale, fg = Ink, onClick = edit)
+                RoundIcon(Icons.AutoMirrored.Filled.ArrowBack, t(R.string.back), onClick = back)
+                Pill(t(R.string.edit), bg = tone.pale, fg = Ink, onClick = edit)
             }
         }
     }
-    if (ask) Confirm("Delete ${ch.name}?", "This character's pictures and note will be deleted too.", "Delete", { ask = false }) { back(); Store.remove(c, ch.id) }
+    if (ask) Confirm(t(R.string.delete_ask, ch.name), t(R.string.delete_text), t(R.string.delete), { ask = false }) { back(); Store.remove(c, ch.id) }
 }
 
 private val draftSaver = listSaver<MutableState<Character>, Any>(
@@ -281,58 +281,58 @@ fun EditScreen(old: Character?, bulk: () -> Unit, pictures: () -> Unit, close: (
             val added = withContext(background) { uris.mapNotNull { runCatching { Store.addImage(c, it) }.getOrNull() } }
             d = d.copy(images = d.images + added)
             busy = false
-            if (added.size < uris.size) c.toast("Pictures that could not be opened: ${uris.size - added.size}")
+            if (added.size < uris.size) c.toast(t(R.string.pictures_failed, uris.size - added.size))
         }
     }
     val field = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Sheet, focusedContainerColor = Sheet)
 
     Column(Modifier.fillMaxSize().background(Paper).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (old == null) "Add character" else "Edit character", Modifier.weight(1f), style = Title)
-            TextButton(leave) { Text("Cancel") }
+            Text(t(if (old == null) R.string.add_character else R.string.edit_character), Modifier.weight(1f), style = Title)
+            TextButton(leave) { Text(t(R.string.cancel)) }
         }
         // Leaving for the list screen would drop a half-filled form, so offer it only on an untouched one.
         if (old == null && d == start) {
-            OutlinePill("Add several at once", Modifier.fillMaxWidth(), bulk)
-            if (Store.characters.isNotEmpty()) OutlinePill("Add pictures to several at once", Modifier.fillMaxWidth(), pictures)
+            OutlinePill(t(R.string.several_characters), Modifier.fillMaxWidth(), bulk)
+            if (Store.characters.isNotEmpty()) OutlinePill(t(R.string.several_pictures), Modifier.fillMaxWidth(), pictures)
         }
         if (d.images.isNotEmpty()) {
             FacePicker(d) { x, y -> d = d.copy(fx = x, fy = y) }
-            Text("If the ring is not on the face, tap the face. Pictures are cropped around it and widget text stays off it. Tap a small picture to make it the main one.", color = Soft, fontSize = 14.sp)
+            Text(t(R.string.face_help), color = Soft, fontSize = 14.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 d.images.forEachIndexed { n, name ->
                     Box {
                         FacePicture(name, Modifier.size(80.dp, 116.dp).border(if (n == 0) 3.dp else 1.dp, if (n == 0) Sky else Line, Arch).padding(4.dp).clip(Arch).clickable {
                             if (n > 0) d = d.copy(images = listOf(name) + (d.images - name), fx = Face.AUTO_X, fy = Face.AUTO_Y)
-                        }, d, "Picture ${n + 1}", 2.6f)
+                        }, d, t(R.string.picture_n, n + 1), 2.6f)
                         IconButton({ d = d.copy(images = d.images - name) }, Modifier.align(Alignment.TopEnd).size(40.dp)) {
-                            Icon(Icons.Default.Close, "Remove picture ${n + 1}", Modifier.background(Ink, RoundedCornerShape(12.dp)).padding(3.dp).size(18.dp), White)
+                            Icon(Icons.Default.Close, t(R.string.remove_picture, n + 1), Modifier.background(Ink, RoundedCornerShape(12.dp)).padding(3.dp).size(18.dp), White)
                         }
                     }
                 }
             }
         }
-        Pill(if (busy) "Adding pictures" else "Choose pictures", Modifier.fillMaxWidth(), enabled = !busy) {
+        Pill(t(if (busy) R.string.adding_pictures else R.string.choose_pictures), Modifier.fillMaxWidth(), enabled = !busy) {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
-        OutlinedTextField(d.name, { d = d.copy(name = it.take(60)) }, Modifier.fillMaxWidth(), label = { Text("Character name") }, singleLine = true, shape = Field, colors = field)
-        Text("Birthday", style = Strong)
-        SwitchRow("I do not know it yet", !d.known) { off ->
-            val t = LocalDate.now()
-            d = if (off) d.copy(day = 0, month = 0) else if (start.known) d.copy(day = start.day, month = start.month) else d.copy(day = t.dayOfMonth, month = t.monthValue)
+        OutlinedTextField(d.name, { d = d.copy(name = it.take(60)) }, Modifier.fillMaxWidth(), label = { Text(t(R.string.name)) }, singleLine = true, shape = Field, colors = field)
+        Text(t(R.string.birthday), style = Strong)
+        SwitchRow(t(R.string.not_known), !d.known) { off ->
+            val now = LocalDate.now()
+            d = if (off) d.copy(day = 0, month = 0) else if (start.known) d.copy(day = start.day, month = start.month) else d.copy(day = now.dayOfMonth, month = now.monthValue)
         }
-        if (!d.known) Text("The character is kept at the end of the list, without a countdown or notifications. Add the birthday here when you know it.", color = Soft, fontSize = 14.sp)
+        if (!d.known) Text(t(R.string.not_known_text), color = Soft, fontSize = 14.sp)
         else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Choice("${d.day}", "Day", (1..Dates.maxDay(d.month)).map { "$it" }, Modifier.weight(1f)) { d = d.copy(day = it + 1) }
-            Choice(Dates.months[d.month - 1], "Month", Dates.months, Modifier.weight(2f)) { d = d.copy(month = it + 1, day = minOf(d.day, Dates.maxDay(it + 1))) }
+            Choice("${d.day}", t(R.string.day), (1..Dates.maxDay(d.month)).map { "$it" }, Modifier.weight(1f)) { d = d.copy(day = it + 1) }
+            Choice(Dates.months[d.month - 1], t(R.string.month), Dates.months, Modifier.weight(2f)) { d = d.copy(month = it + 1, day = minOf(d.day, Dates.maxDay(it + 1))) }
         }
-        OutlinedTextField(d.note, { d = d.copy(note = it.take(500)) }, Modifier.fillMaxWidth(), label = { Text("Note") }, minLines = 2, shape = Field, colors = field)
-        if (d.known) SwitchRow("Notify me of this birthday", d.notify) { d = d.copy(notify = it) }
-        Pill("Save", Modifier.fillMaxWidth(), Sky, Ink, d.name.isNotBlank() && !busy) {
-            runCatching { Store.put(c, d.copy(name = d.name.trim(), note = d.note.trim())) }.onSuccess { close() }.onFailure { c.toast("Could not save. The phone may be out of space.") }
+        OutlinedTextField(d.note, { d = d.copy(note = it.take(500)) }, Modifier.fillMaxWidth(), label = { Text(t(R.string.note)) }, minLines = 2, shape = Field, colors = field)
+        if (d.known) SwitchRow(t(R.string.notify_me), d.notify) { d = d.copy(notify = it) }
+        Pill(t(R.string.save), Modifier.fillMaxWidth(), Sky, Ink, d.name.isNotBlank() && !busy) {
+            runCatching { Store.put(c, d.copy(name = d.name.trim(), note = d.note.trim())) }.onSuccess { close() }.onFailure { c.toast(t(R.string.save_failed)) }
         }
     }
-    if (ask) Confirm("Discard changes?", "Your changes will not be saved.", "Discard", { ask = false }, close)
+    if (ask) Confirm(t(R.string.discard_ask), t(R.string.discard_text), t(R.string.discard), { ask = false }, close)
 }
 
 @Composable
@@ -342,7 +342,7 @@ fun Choice(value: String, label: String, options: List<String>, modifier: Modifi
         OutlinedButton({ open = true }, Modifier.fillMaxWidth().height(56.dp).clearAndSetSemantics { contentDescription = "$label $value" }, shape = Field, border = BorderStroke(1.dp, Color(0xFF7C7D82)), colors = ButtonDefaults.outlinedButtonColors(Sheet, Words)) {
             Text(value, Modifier.weight(1f))
         }
-        DropdownMenu(open, { open = false }, Modifier.heightIn(max = 360.dp)) {
+        DropdownMenu(open, { open = false }, Modifier.heightIn(max = 500.dp)) {
             options.forEachIndexed { i, o -> DropdownMenuItem({ Text(o) }, { open = false; pick(i) }) }
         }
     }
@@ -355,96 +355,122 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) } // settings live in preferences; bump to re-read
     var clock by remember { mutableStateOf(false) }
+    var wipe by remember { mutableStateOf(false) }
+    var filling by remember { mutableStateOf(false) }
     var allowed by remember { mutableStateOf(Notify.allowed(c)) }
     LifecycleResumeEffect(Unit) { allowed = Notify.allowed(c); onPauseOrDispose { } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         allowed = Notify.allowed(c)
         if (!ok) c.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
     }
-    fun work(fail: String, job: suspend () -> Unit) = scope.launch { runCatching { job() }.onFailure { c.toast(fail) } }
+    fun work(fail: Int, job: suspend () -> Unit) = scope.launch { runCatching { job() }.onFailure { c.toast(t(fail)) } }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) work("Could not save the file") {
+        if (uri != null) work(R.string.backup_failed) {
             withContext(background) { Backup.write(c.contentResolver.openOutputStream(uri)!!) }
-            c.toast("Backup saved")
+            c.toast(t(R.string.backup_saved))
         }
     }
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) work("This is not a data file from this app, or it is damaged") {
+        if (uri != null) work(R.string.import_failed) {
             val n = withContext(background) { c.contentResolver.openInputStream(uri)!!.use { Backup.read(c, it) } }
-            c.toast("Imported ${characters(n)}")
+            c.toast(t(R.string.imported, tn(R.plurals.characters, n)))
         }
     }
 
+    val scroll = rememberScrollState() // outside the key, so that the page stays where it is
     key(tick) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Text("Settings", Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), style = Title, color = White)
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            Text(t(R.string.tab_settings), Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), style = Title, color = White)
             Column(Modifier.padding(20.dp), Arrangement.spacedBy(24.dp)) {
             if (!allowed) Column(Modifier.fillMaxWidth().background(Sky, cut(32)).padding(20.dp), Arrangement.spacedBy(10.dp)) {
-                Text("Notifications are off, so the app cannot remind you of birthdays", color = Ink, style = Strong)
-                Pill("Turn on notifications") {
+                Text(t(R.string.notify_off), color = Ink, style = Strong)
+                Pill(t(R.string.notify_turn_on)) {
                     if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else c.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
                 }
             }
             CompositionLocalProvider(LocalContentColor provides White) {
                 Column(Modifier.fillMaxWidth().background(if (Store.dark) Sheet else Ink, cut(32)).padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    Label("When to notify", style = Head)
-                    listOf(0 to "On the day", 1 to "1 day before", 7 to "7 days before").forEach { (n, t) ->
-                        SwitchRow(t, Store.offsetOn(n), dark = true) { Store.setOffset(n, it); tick++ }
+                    Label(t(R.string.notify_when), style = Head)
+                    listOf(0 to R.string.before_0, 1 to R.string.before_1, 7 to R.string.before_7).forEach { (n, name) ->
+                        SwitchRow(t(name), Store.offsetOn(n), dark = true) { Store.setOffset(n, it); tick++ }
                     }
                     Row(Modifier.fillMaxWidth().clickable { clock = true }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Time", Modifier.weight(1f))
+                        Text(t(R.string.time), Modifier.weight(1f))
                         Text("%02d:%02d".format(Store.hour, Store.minute), Modifier.background(White, cut(12)).padding(horizontal = 14.dp, vertical = 6.dp), style = Head, color = Ink)
                     }
                     Store.upcoming().firstOrNull()?.let { ch ->
-                        TextButton({ if (allowed) Notify.show(c, ch, ch.next()) else c.toast("Turn on notifications first") }) { Text("Send a test notification", color = Sky) }
+                        TextButton({ if (allowed) Notify.show(c, ch, ch.next()) else c.toast(t(R.string.notify_first)) }) { Text(t(R.string.notify_test), color = Sky) }
                     }
                 }
             }
             Column {
-                Label("Appearance", style = Head)
-                SwitchRow("Dark background", Store.dark) { Store.dark = it; Widgets.updateAll(c) }
+                Label(t(R.string.appearance), style = Head)
+                SwitchRow(t(R.string.dark), Store.dark) { Store.dark = it; Widgets.updateAll(c) }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Label("Widgets", style = Head)
-                SwitchRow("Change album picture daily", Store.rotate) { Store.rotate = it; Widgets.updateAll(c); tick++ }
-                Text("Tap to place on the home screen", color = Soft, fontSize = 14.sp)
+                Label(t(R.string.language), style = Head)
+                val codes = listOf("") + Lang.all.map { it.first }
+                val names = listOf(t(R.string.language_phone)) + Lang.all.map { it.second }
+                Choice(names[codes.indexOf(Lang.picked).coerceAtLeast(0)], t(R.string.language), names, Modifier.fillMaxWidth()) { Lang.pick(c, codes[it]) }
+                Text(t(R.string.language_text), color = Soft, fontSize = 14.sp)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Label(t(R.string.widgets), style = Head)
+                SwitchRow(t(R.string.rotate), Store.rotate) { Store.rotate = it; Widgets.updateAll(c); tick++ }
+                Text(t(R.string.widget_place), color = Soft, fontSize = 14.sp)
                 val m = AppWidgetManager.getInstance(c)
                 Widgets.kinds.zip(listOf(R.string.w_photo_count, R.string.w_count, R.string.w_photo, R.string.w_list)).chunked(2).forEach { pair ->
                     Pair2 { mod ->
                         pair.forEach { (kind, name) ->
-                            OutlinePill(c.getString(name), mod()) {
-                                if (!m.isRequestPinAppWidgetSupported || !m.requestPinAppWidget(ComponentName(c, kind), null, null)) c.toast("Press and hold the home screen, then pick a widget from this app")
+                            OutlinePill(t(name), mod()) {
+                                if (!m.isRequestPinAppWidgetSupported || !m.requestPinAppWidget(ComponentName(c, kind), null, null)) c.toast(t(R.string.widget_by_hand))
                             }
                         }
                     }
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Label("Send to another phone", style = Head)
-                Text("Send the app first, then the data, and import the data on the other phone. The data file holds every character's pictures and notes.", color = Soft, fontSize = 14.sp)
+                Label(t(R.string.send_title), style = Head)
+                Text(t(R.string.send_text), color = Soft, fontSize = 14.sp)
                 Pair2 { mod ->
-                    Pill("Send app", mod()) { work("Could not send the app") { Backup.send(c, withContext(background) { Backup.appFile(c) }, "application/vnd.android.package-archive") } }
-                    Pill("Send data", mod()) { work("Could not send the data") { Backup.send(c, withContext(background) { Backup.dataFile(c) }, "application/zip") } }
+                    Pill(t(R.string.send_app), mod()) { work(R.string.send_app_failed) { Backup.send(c, withContext(background) { Backup.appFile(c) }, "application/vnd.android.package-archive") } }
+                    Pill(t(R.string.send_data), mod()) { work(R.string.send_data_failed) { Backup.send(c, withContext(background) { Backup.dataFile(c) }, "application/zip") } }
                 }
                 Pair2 { mod ->
-                    OutlinePill("Save backup", mod()) { save.launch("character-birthdays-${LocalDate.now()}.zip") }
-                    OutlinePill("Import data", mod()) { load.launch(arrayOf("*/*")) }
+                    OutlinePill(t(R.string.backup), mod()) { save.launch("character-birthdays-${LocalDate.now()}.zip") }
+                    OutlinePill(t(R.string.import_data), mod()) { load.launch(arrayOf("*/*")) }
                 }
-                Text("Your data stays on this phone. The app uses the internet only when you check for updates.", color = Soft, fontSize = 14.sp)
+                Text(t(R.string.privacy), color = Soft, fontSize = 14.sp)
             }
             UpdateSection()
+            if (Store.characters.isNotEmpty() || Pack.off) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Label(t(R.string.start_over), style = Head)
+                if (Store.characters.isNotEmpty()) {
+                    Text(t(R.string.wipe_text), color = Soft, fontSize = 14.sp)
+                    OutlinePill(t(R.string.wipe), Modifier.fillMaxWidth()) { wipe = true }
+                }
+                if (Pack.off) {
+                    Text(t(R.string.originals_text), color = Soft, fontSize = 14.sp)
+                    OutlinePill(t(if (filling) R.string.originals_adding else R.string.originals), Modifier.fillMaxWidth()) {
+                        if (!filling) { filling = true; work(R.string.originals_failed) { try { Pack.restore(c); c.toast(t(R.string.originals_added)) } finally { filling = false; tick++ } } }
+                    }
+                }
+            }
             }
         }
     }
 
+    if (wipe) Confirm(
+        t(R.string.wipe_ask), t(R.string.wipe_warning, tn(R.plurals.characters, Store.characters.size)), t(R.string.wipe_yes), { wipe = false },
+    ) { runCatching { Store.clear(c) }.onSuccess { c.toast(t(R.string.wipe_done)) }.onFailure { c.toast(t(R.string.wipe_failed)) }; tick++ }
     if (clock) {
-        val t = rememberTimePickerState(Store.hour, Store.minute, true)
+        val time = rememberTimePickerState(Store.hour, Store.minute, true)
         AlertDialog(
             onDismissRequest = { clock = false },
-            text = { TimePicker(t) },
-            confirmButton = { TextButton({ Store.hour = t.hour; Store.minute = t.minute; Alarms.schedule(c); clock = false; tick++ }) { Text("OK") } },
-            dismissButton = { TextButton({ clock = false }) { Text("Cancel") } },
+            text = { InLanguage { TimePicker(time) } },
+            confirmButton = { TextButton({ Store.hour = time.hour; Store.minute = time.minute; Alarms.schedule(c); clock = false; tick++ }) { Text(t(R.string.ok)) } },
+            dismissButton = { TextButton({ clock = false }) { Text(t(R.string.cancel)) } },
         )
     }
 }

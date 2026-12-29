@@ -3,6 +3,7 @@ package app.charbirthday
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
@@ -17,13 +18,22 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.LocalDate
+import java.time.DayOfWeek
+import java.time.Month
 import java.time.Year
+import java.time.YearMonth
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 open class App : Application() {
     /** Tests begin without the characters that come with the app. */
     protected open fun fill() = Pack.open(this)
+
+    override fun onConfigurationChanged(new: Configuration) {
+        super.onConfigurationChanged(new)
+        Lang.refresh()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -58,10 +68,12 @@ data class Character(
 }
 
 object Dates {
-    const val UNKNOWN = "Birthday unknown"
-    val months = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-    private val short = months.map { it.take(3) }
-    private val week = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    val UNKNOWN get() = t(R.string.unknown)
+    /** Month names, and the days of the week from Sunday. */
+    val months get() = Month.entries.map { up(it.getDisplayName(TextStyle.FULL, Lang.now.locale)) }
+    val week get() = (0L..6L).map { DayOfWeek.SUNDAY.plus(it).getDisplayName(TextStyle.SHORT, Lang.now.locale) }
+    /** Spanish writes days and months small, but not at the start of a line. */
+    private fun up(s: String) = s.replaceFirstChar { it.uppercase() }
 
     /** 29 February is celebrated on the 28th in ordinary years. */
     fun inYear(day: Int, month: Int, year: Int): LocalDate =
@@ -72,13 +84,13 @@ object Dates {
         return if (t.isBefore(from)) inYear(day, month, from.year + 1) else t
     }
 
-    fun maxDay(month: Int) = java.time.Month.of(month).maxLength()
+    fun maxDay(month: Int) = Month.of(month).maxLength()
     fun valid(day: Int, month: Int) = month in 1..12 && day in 1..maxDay(month)
-    fun dayMonth(day: Int, month: Int) = "$day ${months[month - 1]}"
-    fun shortDate(day: Int, month: Int) = "$day ${short[month - 1]}"
-    fun full(d: LocalDate) = "${week[d.dayOfWeek.value - 1]}, ${dayMonth(d.dayOfMonth, d.monthValue)}"
-    fun brief(d: LocalDate) = "${week[d.dayOfWeek.value - 1].take(3)}, ${shortDate(d.dayOfMonth, d.monthValue)}"
-    fun left(days: Int) = when (days) { 0 -> "Today"; 1 -> "Tomorrow"; else -> "In $days days" }
+    fun dayMonth(day: Int, month: Int): String = Lang.now.day.format(LocalDate.of(2024, month, day)) // a leap year
+    fun monthYear(m: YearMonth) = up(Lang.now.month.format(m))
+    fun full(d: LocalDate) = up(Lang.now.full.format(d))
+    fun brief(d: LocalDate) = up(Lang.now.brief.format(d))
+    fun left(days: Int) = when (days) { 0 -> t(R.string.today); 1 -> t(R.string.tomorrow); else -> t(R.string.in_days, days) }
 }
 
 object Codec {
@@ -120,6 +132,7 @@ object Store {
     fun init(c: Context) {
         prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
         darkNow = prefs.getBoolean("dark", true)
+        Lang.init(c)
         imageDir = File(c.filesDir, "images").apply { mkdirs() }
         Face.init(c)
         val f = File(c.filesDir, "characters.json")
@@ -164,6 +177,19 @@ object Store {
         save(c, if (byId(ch.id) == null) characters + ch else characters.map { if (it.id == ch.id) ch else it })
 
     fun remove(c: Context, id: String) = save(c, characters.filter { it.id != id })
+
+    /** Every character, picture and note, and copies of them made for sending. Settings such as the reminder time stay. */
+    fun clear(c: Context) {
+        Pack.off = true
+        save(c, emptyList())
+        imageDir.listFiles()?.forEach { it.delete() }
+        File(c.filesDir, "characters.broken.json").delete()
+        File(c.cacheDir, "share").deleteRecursively()
+        cache.evictAll()
+        prefs.edit().apply { prefs.all.keys.filter { it.startsWith("widget") }.forEach { remove(it) } }.apply()
+        c.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+        Widgets.updateAll(c)
+    }
 
     /** Copies a picked picture into the app, at most 1600 px on its long side. Keeps transparency. */
     fun addImage(c: Context, uri: Uri): String {

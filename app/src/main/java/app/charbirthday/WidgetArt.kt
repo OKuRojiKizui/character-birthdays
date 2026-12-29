@@ -29,6 +29,7 @@ class WidgetArt(private val c: Context) {
         fontVariationSettings = "'wght' $weight"
         textSize = size * words
         this.color = color.toInt()
+        textLocale = Lang.now.locale
     }
 
     private val Paint.line get() = fontMetrics.descent - fontMetrics.ascent
@@ -223,8 +224,8 @@ class WidgetArt(private val c: Context) {
         val n = pen(if (big) 20f else 16f, 400, 0xFFFFFFFF)
         val s = pen(if (big) 13f else 12f, 400, 0xFFDDE0E8)
         val today = days == 0
-        val count = days?.let { if (today) "Today" else "$it" } ?: ""
-        val unit = when (days) { null, 0 -> ""; 1 -> "day"; else -> "days" }
+        val count = days?.let { if (today) t(R.string.today) else "$it" } ?: ""
+        val unit = if (days == null || today) "" else tn(R.plurals.day_unit, days)
         val p = pen(if (hDp < 84) 23f else if (hDp < 100) 32f else if (today) 36f else if (hDp < 140) 44f else 58f, if (today) 300 else 250, if (today) tone.accent.toLong() else 0xFFFFFFFF)
         val room = if (narrow) w * 0.46f else if (wide(wDp + 32, hDp)) w * 0.52f else if (right) w * 0.6f else w
         val name2 = fit(name, n, room)
@@ -254,19 +255,19 @@ class WidgetArt(private val c: Context) {
         val n = pen(15f * small, 400, 0xFFFFFFFF)
         val s = pen(13f * small, 400, tone(ch).accent.toLong())
         // Without characters the two lines swap places.
-        val lines = if (ch == null) listOf("No characters" to n, "Tap to add one" to s)
+        val lines = if (ch == null) listOf(t(R.string.widget_none) to n, t(R.string.widget_add) to s)
         else if (days == null) listOf(ch.born to s, ch.name to n)
-        else listOf((when (days) { 0 -> "Happy birthday"; 1 -> "day"; else -> "days" }) to s, ch.name to n)
-        val t = when (days) { null -> if (ch == null) "" else "?"; 0 -> "Today"; else -> "$days" }
+        else listOf((if (days == 0) t(R.string.happy) else tn(R.plurals.day_unit, days)) to s, ch.name to n)
+        val big = when (days) { null -> if (ch == null) "" else "?"; 0 -> t(R.string.today); else -> "$days" }
         val p = pen(1f, if (days == 0) 300 else 200, if (days == 0) tone(ch).accent.toLong() else 0xFFFFFFFF)
         p.textSize = (h - n.line - s.line).coerceAtLeast(d)
-        p.measureText(t).let { if (it > w * 0.74f) p.textSize *= w * 0.74f / it }
-        val box = Rect().also { p.getTextBounds(t, 0, t.length, it) }
+        p.measureText(big).let { if (it > w * 0.74f) p.textSize *= w * 0.74f / it }
+        val box = Rect().also { p.getTextBounds(big, 0, big.length, it) }
         val gap = 4 * d * small
-        var y = (h - box.height() - (if (t.isEmpty()) 0f else gap) - s.line - n.line) / 2
+        var y = (h - box.height() - (if (big.isEmpty()) 0f else gap) - s.line - n.line) / 2
         listOf(p, n, s).forEach { it.textAlign = Paint.Align.CENTER }
-        g.drawText(t, w / 2, y - box.top, p)
-        y += box.height() + if (t.isEmpty()) 0f else gap
+        g.drawText(big, w / 2, y - box.top, p)
+        y += box.height() + if (big.isEmpty()) 0f else gap
         for ((text, pen) in lines) {
             val line = pen.line
             g.drawText(fit(text, pen, w * 0.96f), w / 2, y - pen.fontMetrics.ascent, pen)
@@ -302,7 +303,7 @@ class WidgetArt(private val c: Context) {
         g.restore()
         val words = if (Store.dark) 0xFFF1F1F4 else 0xFF1A1A1B
         val n = pen(15f, 450, words); val s = pen(12.5f, 400, if (Store.dark) 0xFFA9ABB3 else 0xFF5C5D62); val e = pen(14f, 400, words)
-        val left = if (!ch.known) "" else ch.daysLeft().let { if (it > 1) "$it days" else Dates.left(it) }
+        val left = if (!ch.known) "" else ch.daysLeft().let { if (it > 1) t(R.string.n_days, it) else Dates.left(it) }
         val x = fw + 11 * d
         val end = e.measureText(left)
         val name = fit(ch.name, n, w - x - end - 10 * d)

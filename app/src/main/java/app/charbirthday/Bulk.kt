@@ -19,19 +19,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.UUID
 
-/** Reads one character per line: a name, then a day and month such as "5 February", "5 Feb", "5/2", "5 กุมภาพันธ์" or "5 ก.พ.". */
+/**
+ * Reads one character per line: a name, then a day and month such as "5 February", "5 Feb", "5/2", "5 กุมภาพันธ์", "5 ก.พ.", "5 de febrero",
+ * "2月5日" or "2월 5일". Every way is understood in every language; only 5/2 depends on it, see [Lang.Speech.monthFirst].
+ */
 object Bulk {
     class Result(val added: List<Character>, val known: List<String>, val unread: List<String>)
 
-    private val line = Regex("""^(.+?)[\s,:\-–]+(\d{1,2})(?:\s*[/.\-\s]\s*|(?=\D))(\S+?)(?:[\s/.\-]+\d{4})?$""")
-    private val english = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+    private val line = Regex("""^(.+?)[\s,:\-–，：、]+(\d{1,2})(?:\s*[/.\-\s]\s*|(?=\D))(?:de\s+)?(\S+?)(?:(?:\s+de)?[\s/.\-]+\d{4})?$""")
+    /** Month and day with their signs, also right after the name. */
+    private val signs = Regex("""^(.+?)[\s,:\-–，：、]*(?:\d{4}\s*[年년]\s*)?(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日号號일]?$""")
+    /** How a month begins in English, Spanish and Indonesian. */
+    private val latin = listOf("jan ene", "feb", "mar", "apr abr", "may mei", "jun", "jul", "aug ago agu", "sep", "oct okt", "nov", "dec dic des")
     private val thai = listOf("มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม")
     private val thaiShort = listOf("มค", "กพ", "มีค", "เมย", "พค", "มิย", "กค", "สค", "กย", "ตค", "พย", "ธค")
 
     private fun month(t: String): Int {
         t.toIntOrNull()?.let { return it }
         val s = t.replace(".", "").replace(",", "")
-        return listOf(thai.indexOf(s), thaiShort.indexOf(s), english.indexOf(s.lowercase().take(3))).max() + 1
+        val start = s.lowercase().take(3)
+        return listOf(thai.indexOf(s), thaiShort.indexOf(s), latin.indexOfFirst { start in it.split(' ') }).max() + 1
     }
 
     /** [nameOnly]: a line without any number is a name whose birthday is not known. */
@@ -41,9 +48,13 @@ object Bulk {
         val known = mutableListOf<String>()
         val unread = mutableListOf<String>()
         text.lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { l ->
-            val m = line.find(l)
-            val day = m?.groupValues?.get(2)?.toIntOrNull() ?: 0
-            val month = m?.let { month(it.groupValues[3]) } ?: 0
+            val signed = signs.find(l)
+            val m = signed ?: line.find(l)
+            val a = m?.groupValues?.get(2)?.toIntOrNull() ?: 0
+            val b = m?.let { month(it.groupValues[3]) } ?: 0
+            val swap = signed != null || Lang.now.monthFirst && m?.groupValues?.get(3)?.toIntOrNull() != null
+            val day = if (swap) b else a
+            val month = if (swap) a else b
             val bare = nameOnly && isName(l)
             if (!bare && (m == null || !Dates.valid(day, month))) unread += l
             else {
@@ -89,7 +100,6 @@ object Roster {
     }
 }
 
-fun characters(n: Int) = if (n == 1) "1 character" else "$n characters"
 
 @Composable
 fun BulkScreen(close: () -> Unit) {
@@ -99,29 +109,29 @@ fun BulkScreen(close: () -> Unit) {
     val leave = { if (text.isNotBlank()) ask = true else close() }
     BackHandler { leave() }
     var nameOnly by rememberSaveable { mutableStateOf(false) }
-    val r = remember(text, nameOnly, Store.characters) { Bulk.parse(text, Store.characters, nameOnly) }
+    val r = remember(text, nameOnly, Store.characters, Lang.now) { Bulk.parse(text, Store.characters, nameOnly) }
 
     Column(Modifier.fillMaxSize().background(Paper).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Add several", Modifier.weight(1f), style = Title)
-            TextButton(leave) { Text("Cancel") }
+            Text(t(R.string.several_title), Modifier.weight(1f), style = Title)
+            TextButton(leave) { Text(t(R.string.cancel)) }
         }
-        Text("Type or paste one character per line: the name, then the day and month, such as 5 February, 5 Feb or 5/2. You can add pictures later.", color = Soft)
+        Text(t(R.string.several_text), color = Soft)
         OutlinedTextField(
-            text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Names and birthdays") }, minLines = 6, maxLines = 12, shape = Field,
+            text, { text = it }, Modifier.fillMaxWidth(), label = { Text(t(R.string.several_field)) }, minLines = 6, maxLines = 12, shape = Field,
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Sheet, focusedContainerColor = Sheet),
         )
-        if (text.lines().any { Bulk.isName(it) }) SwitchRow("Also add names without a birthday", nameOnly) { nameOnly = it }
-        Pill(if (r.added.isEmpty()) "Add characters" else "Add ${characters(r.added.size)}", Modifier.fillMaxWidth(), Sky, Ink, r.added.isNotEmpty()) {
+        if (text.lines().any { Bulk.isName(it) }) SwitchRow(t(R.string.several_names), nameOnly) { nameOnly = it }
+        Pill(if (r.added.isEmpty()) t(R.string.several_button) else t(R.string.add_n, tn(R.plurals.characters, r.added.size)), Modifier.fillMaxWidth(), Sky, Ink, r.added.isNotEmpty()) {
             runCatching { Store.save(c, Store.characters + r.added) }
-                .onSuccess { Toast.makeText(c, "Added ${characters(r.added.size)}", Toast.LENGTH_LONG).show(); close() }
-                .onFailure { Toast.makeText(c, "Could not save. The phone may be out of space.", Toast.LENGTH_LONG).show() }
+                .onSuccess { Toast.makeText(c, t(R.string.added_n, tn(R.plurals.characters, r.added.size)), Toast.LENGTH_LONG).show(); close() }
+                .onFailure { Toast.makeText(c, t(R.string.save_failed), Toast.LENGTH_LONG).show() }
         }
-        Lines("No birthday found, so these lines will be skipped", r.unread)
-        Lines("Already in the app, so these will be skipped", r.known)
-        Lines("Will be added", r.added.map { "${it.name}, ${it.born}" })
+        Lines(t(R.string.lines_unread), r.unread)
+        Lines(t(R.string.lines_known), r.known)
+        Lines(t(R.string.lines_new), r.added.map { "${it.name}, ${it.born}" })
     }
-    if (ask) Confirm("Discard this list?", "The names you typed will not be saved.", "Discard", { ask = false }, close)
+    if (ask) Confirm(t(R.string.discard_list_ask), t(R.string.discard_list_text), t(R.string.discard), { ask = false }, close)
 }
 
 @Composable

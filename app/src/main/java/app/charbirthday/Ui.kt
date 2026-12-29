@@ -136,7 +136,7 @@ fun FacePicker(ch: Character, pick: (Float, Float) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
         val ratio = b.width / b.height.toFloat()
         val w = minOf(maxWidth, 360.dp * ratio)
-        Canvas(Modifier.size(w, w / ratio).semantics { contentDescription = "Main picture. Tap the face" }.pointerInput(name) {
+        Canvas(Modifier.size(w, w / ratio).semantics { contentDescription = t(R.string.face_hint) }.pointerInput(name) {
             detectTapGestures { pick((it.x / size.width).coerceIn(0f, 1f), (it.y / size.height).coerceIn(0f, 1f)) }
         }) {
             drawImage(b, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
@@ -252,10 +252,10 @@ fun SwitchRow(text: String, on: Boolean, dark: Boolean = false, change: (Boolean
 
 @Composable
 fun TabBar(tab: Int, accent: Color = Sky, modifier: Modifier = Modifier, pick: (Int) -> Unit) = Row(modifier.fillMaxWidth().background(Ink).navigationBarsPadding().height(68.dp), verticalAlignment = Alignment.CenterVertically) {
-    listOf("Birthdays", "Calendar", "Settings").forEachIndexed { i, t ->
+    listOf(R.string.tab_birthdays, R.string.tab_calendar, R.string.tab_settings).forEachIndexed { i, name ->
         Row(Modifier.weight(1f).fillMaxHeight().selectable(i == tab, role = Role.Tab) { pick(i) }, Arrangement.Center, Alignment.CenterVertically) {
             if (i == tab) { Spark(10, accent); Spacer(Modifier.width(7.dp)) }
-            Text(t, style = Strong, color = if (i == tab) accent else White)
+            Text(t(name), style = Strong, color = if (i == tab) accent else White, maxLines = 1)
         }
     }
 }
@@ -266,5 +266,5 @@ fun Confirm(title: String, text: String, yes: String, close: () -> Unit, action:
     title = { Text(title) },
     text = { Text(text) },
     confirmButton = { TextButton({ close(); action() }) { Text(yes) } },
-    dismissButton = { TextButton(close) { Text("Cancel") } },
+    dismissButton = { TextButton(close) { Text(t(R.string.cancel)) } },
 )

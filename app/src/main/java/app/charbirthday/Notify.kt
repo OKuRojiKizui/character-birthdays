@@ -49,7 +49,7 @@ object Notify {
     private const val CHANNEL = "birthdays"
 
     fun createChannel(c: Context) = c.getSystemService(NotificationManager::class.java)
-        .createNotificationChannel(NotificationChannel(CHANNEL, "Character birthdays", NotificationManager.IMPORTANCE_HIGH))
+        .createNotificationChannel(NotificationChannel(CHANNEL, t(R.string.channel), NotificationManager.IMPORTANCE_HIGH))
 
     fun allowed(c: Context) = c.getSystemService(NotificationManager::class.java).areNotificationsEnabled() &&
         (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
@@ -66,10 +66,10 @@ object Notify {
 
     fun title(ch: Character, date: LocalDate, today: LocalDate): String =
         when (val d = ChronoUnit.DAYS.between(today, date).toInt()) {
-            0 -> "Today is ${ch.name}'s birthday"
-            1 -> "Tomorrow is ${ch.name}'s birthday"
-            in 2..400 -> "${ch.name}'s birthday is in $d days"
-            else -> "${ch.name}'s birthday has passed"
+            0 -> t(R.string.title_today, ch.name)
+            1 -> t(R.string.title_tomorrow, ch.name)
+            in 2..400 -> t(R.string.title_days, ch.name, d)
+            else -> t(R.string.title_past, ch.name)
         }
 
     fun show(c: Context, ch: Character, date: LocalDate) {
@@ -85,7 +85,7 @@ object Notify {
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(0, "Remind me in 1 hour", PendingIntent.getBroadcast(c, 0, snooze, FLAGS))
+            .addAction(0, t(R.string.snooze), PendingIntent.getBroadcast(c, 0, snooze, FLAGS))
         val pic = ch.images.firstOrNull()
         val face = Face.of(ch, pic)
         val big = Store.cropped(pic, 800, 400, face, room = 3f)
@@ -117,6 +117,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
 class SystemReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
+        Lang.refresh()
+        Notify.createChannel(c)
         // The phone was off at reminder time: announce now, once.
         val missed = !LocalTime.now().isBefore(LocalTime.of(Store.hour, Store.minute)) && Store.prefs.getString("notified", "") != LocalDate.now().toString()
         if (i.action == Intent.ACTION_BOOT_COMPLETED && missed) Notify.daily(c)

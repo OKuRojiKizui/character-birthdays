@@ -44,7 +44,8 @@ abstract class Base {
     @Before fun clean() {
         background = kotlinx.coroutines.Dispatchers.Unconfined
         Store.save(c, emptyList())
-        Store.prefs.edit().remove("given").commit()
+        Store.prefs.edit().remove("given").remove("packOff").commit()
+        Lang.pick(c, "en")
     }
 
     protected fun openPack() = Backup.unpack(File("src/main/assets/pack.zip").inputStream()).let { Pack.add(c, it, Pack.marks(Store.characters + it)) }
@@ -78,6 +79,17 @@ abstract class Base {
             val wide = Bitmap.createBitmap(p.rowStride / p.pixelStride, v.height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(p.buffer) }
             r.destroy()
             return Bitmap.createBitmap(wide, 0, 0, v.width, v.height)
+        }
+    }
+
+    protected fun draw(k: Class<*>, wDp: Int, hDp: Int): Bitmap {
+        val w = wDp * 2; val h = hDp * 2
+        val v = Widgets.build(c, k, wDp, hDp, Store.lead()).apply(c, FrameLayout(c))
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        v.layout(0, 0, w, h)
+        assertFalse(v.findViewById<View>(R.id.root).contentDescription.isNullOrEmpty() && k != ListWidget::class.java)
+        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).apply { clipPath(android.graphics.Path().apply { addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 40f, 40f, android.graphics.Path.Direction.CW) }); v.draw(this) }
         }
     }
 
@@ -223,6 +235,28 @@ class DataTest : Base() {
         Backup.read(c, File("src/main/assets/pack.zip").inputStream())
         val source = Store.characters
         openPack(); assertEquals(source, Store.characters); assertEquals(62, files().size)
+    }
+
+    /** After "Delete all data" nothing is left, and an update adds nothing until it is asked to. */
+    @Test fun everythingCanBeDeleted() {
+        background = object : kotlinx.coroutines.CoroutineDispatcher() { override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) = Unit }
+        Roster.seed(c); openPack()
+        Store.save(c, Store.characters + Character(name = "Mine", images = listOf(picture(7)), note = "secret"))
+        Backup.dataFile(c); Widgets.choose(5, Store.characters[0].id); Store.hour = 21
+        Store.clear(c)
+        assertEquals(0, Store.characters.size); assertEquals(0, Store.imageDir.list()!!.size)
+        assertFalse(File(c.cacheDir, "share").exists()); assertNull(Widgets.chosen(5)); assertEquals(21, Store.hour)
+        Store.hour = 8
+        Store.init(c); assertEquals(0, Store.characters.size) // restart
+        openPack(); assertEquals(0, Store.characters.size); assertEquals(0, Store.imageDir.list()!!.size) // update
+        // Another game: own characters stay alone.
+        Store.put(c, Character(name = "Hero", day = 4, month = 5))
+        openPack(); assertEquals(listOf("Hero"), Store.characters.map { it.name })
+        // The original ones come back beside them, also those deleted before.
+        val new = Backup.unpack(File("src/main/assets/pack.zip").inputStream())
+        Pack.add(c, new, Pack.marks(new), true); Pack.off = false
+        assertEquals(33, Store.characters.size); assertEquals(62, Store.imageDir.list()!!.size)
+        val was = Store.characters; openPack(); assertEquals(was, Store.characters)
     }
 
     @Test fun versionsAreCompared() {
@@ -382,6 +416,23 @@ class ScreenTest : Base() {
         assertEquals(listOf("Kotoha", "Luise"), Store.unknown().map { it.name })
     }
 
+    @Test fun deleteAll() {
+        sample()
+        ui.setContent { AppTheme { Root(startTab = 2) } }
+        ui.onNodeWithText("Add the original characters").assertDoesNotExist()
+        ui.onNodeWithText("Delete all data").performScrollTo().performClick()
+        shot("13-delete-ask")
+        ui.onNodeWithText("Cancel").performClick(); ui.waitForIdle()
+        assertEquals(3, Store.characters.size)
+        ui.onNodeWithText("Delete all data").performScrollTo().performClick()
+        ui.onNodeWithText("Delete all").performClick(); ui.waitForIdle()
+        assertEquals(0, Store.characters.size)
+        ui.onNodeWithText("Delete all data").assertDoesNotExist()
+        ui.onNodeWithText("Add the original characters").performScrollTo(); shot("13-deleted")
+        ui.onNodeWithText("Birthdays").performClick(); shot("13-deleted-home")
+        ui.onNodeWithText("No characters yet").assertIsDisplayed()
+    }
+
     @Test fun listStaysWhereItWas() {
         Roster.seed(c)
         ui.setContent { AppTheme { Root() } }
@@ -417,17 +468,6 @@ class ScreenTest : Base() {
 }
 
 class WidgetTest : Base() {
-    private fun draw(k: Class<*>, wDp: Int, hDp: Int): Bitmap {
-        val w = wDp * 2; val h = hDp * 2
-        val v = Widgets.build(c, k, wDp, hDp, Store.lead()).apply(c, FrameLayout(c))
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
-        v.layout(0, 0, w, h)
-        assertFalse(v.findViewById<View>(R.id.root).contentDescription.isNullOrEmpty() && k != ListWidget::class.java)
-        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
-            Canvas(it).apply { clipPath(android.graphics.Path().apply { addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 40f, 40f, android.graphics.Path.Direction.CW) }); v.draw(this) }
-        }
-    }
-
     private val sizes = listOf(330 to 160, 160 to 160, 160 to 160, 330 to 270)
     private fun all(tag: String) = Widgets.kinds.zip(sizes).forEach { (k, s) -> save("w-$tag-${k.simpleName}", draw(k, s.first, s.second)) }
 

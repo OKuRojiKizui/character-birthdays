@@ -68,7 +68,7 @@ private val foundSaver = listSaver<MutableState<List<Found>>, String>(
     restore = { l -> mutableStateOf(l.chunked(3).map { Found(it[0], it[1], it[2]) }) },
 )
 
-private fun pictures(n: Int) = if (n == 1) "1 picture" else "$n pictures"
+private fun pictures(n: Int) = tn(R.plurals.pictures, n)
 
 @Composable
 fun PicturesScreen(start: List<Found> = emptyList(), close: () -> Unit) {
@@ -85,7 +85,7 @@ fun PicturesScreen(start: List<Found> = emptyList(), close: () -> Unit) {
             var failed = 0
             val new = mutableListOf<Found>()
             uris.forEachIndexed { n, uri ->
-                busy = "Reading picture ${n + 1} of ${uris.size}"
+                busy = t(R.string.pictures_reading, n + 1, uris.size)
                 val f = withContext(background) {
                     runCatching {
                         val file = Pictures.fileName(c, uri)
@@ -97,7 +97,7 @@ fun PicturesScreen(start: List<Found> = emptyList(), close: () -> Unit) {
             // Those that need a choice come first.
             found = (found + new).sortedBy { it.who.isNotEmpty() }
             busy = ""
-            if (failed > 0) Toast.makeText(c, "Pictures that could not be opened: $failed", Toast.LENGTH_LONG).show()
+            if (failed > 0) Toast.makeText(c, t(R.string.pictures_failed, failed), Toast.LENGTH_LONG).show()
         }
     }
     val people = Store.characters.sortedBy { it.name.lowercase() }
@@ -105,18 +105,18 @@ fun PicturesScreen(start: List<Found> = emptyList(), close: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Paper).systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Add pictures", Modifier.weight(1f), style = Title)
-            TextButton(leave) { Text("Cancel") }
+            Text(t(R.string.pictures_title), Modifier.weight(1f), style = Title)
+            TextButton(leave) { Text(t(R.string.cancel)) }
         }
-        Text("Choose many pictures at once. Each one goes to the character in its file name, such as Mitsukoe Runa.png or runa2.jpg. You can change any match before saving.", color = Soft)
-        Pill(busy.ifEmpty { if (found.isEmpty()) "Choose pictures" else "Choose more pictures" }, Modifier.fillMaxWidth(), enabled = busy.isEmpty()) { picker.launch(arrayOf("image/*")) }
+        Text(t(R.string.pictures_text), color = Soft)
+        Pill(busy.ifEmpty { t(if (found.isEmpty()) R.string.choose_pictures else R.string.pictures_more) }, Modifier.fillMaxWidth(), enabled = busy.isEmpty()) { picker.launch(arrayOf("image/*")) }
         if (found.isNotEmpty()) {
-            Pill(if (ready.isEmpty()) "Add pictures" else "Add ${pictures(ready.size)}", Modifier.fillMaxWidth(), Sky, Ink, ready.isNotEmpty() && busy.isEmpty()) {
+            Pill(if (ready.isEmpty()) t(R.string.pictures_title) else t(R.string.add_n, pictures(ready.size)), Modifier.fillMaxWidth(), Sky, Ink, ready.isNotEmpty() && busy.isEmpty()) {
                 runCatching { Pictures.save(c, ready) }
-                    .onSuccess { Toast.makeText(c, "Added ${pictures(ready.size)}", Toast.LENGTH_LONG).show(); close() }
-                    .onFailure { Toast.makeText(c, "Could not save. The phone may be out of space.", Toast.LENGTH_LONG).show() }
+                    .onSuccess { Toast.makeText(c, t(R.string.added_n, pictures(ready.size)), Toast.LENGTH_LONG).show(); close() }
+                    .onFailure { Toast.makeText(c, t(R.string.save_failed), Toast.LENGTH_LONG).show() }
             }
-            if (ready.size < found.size) Text("${pictures(found.size - ready.size)} without a character will be skipped", style = Strong)
+            if (ready.size < found.size) Text(t(R.string.pictures_skipped, pictures(found.size - ready.size)), style = Strong)
         }
         found.forEach { f ->
             key(f.image) {
@@ -124,7 +124,7 @@ fun PicturesScreen(start: List<Found> = emptyList(), close: () -> Unit) {
                     FacePicture(f.image, Modifier.size(68.dp, 92.dp).clip(Arch), room = 2.4f)
                     Column(Modifier.padding(start = 14.dp), Arrangement.spacedBy(6.dp)) {
                         Text(f.file, color = Soft, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Choice(people.find { it.id == f.who }?.name ?: "Choose a character", "Character for ${f.file}:", listOf("Skip this picture") + people.map { it.name }, Modifier.fillMaxWidth()) { i ->
+                        Choice(people.find { it.id == f.who }?.name ?: t(R.string.choose_character), t(R.string.character_for, f.file), listOf(t(R.string.picture_skip)) + people.map { it.name }, Modifier.fillMaxWidth()) { i ->
                             val who = if (i == 0) "" else people[i - 1].id
                             found = found.map { if (it.image == f.image) it.copy(who = who) else it }
                         }
@@ -133,5 +133,5 @@ fun PicturesScreen(start: List<Found> = emptyList(), close: () -> Unit) {
             }
         }
     }
-    if (ask) Confirm("Discard these pictures?", "They will not be added to your characters.", "Discard", { ask = false }, close)
+    if (ask) Confirm(t(R.string.discard_pictures_ask), t(R.string.discard_pictures_text), t(R.string.discard), { ask = false }, close)
 }

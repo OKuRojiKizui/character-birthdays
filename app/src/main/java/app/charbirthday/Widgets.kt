@@ -62,7 +62,7 @@ object Widgets {
 
     private fun RemoteViews.link(c: Context, ch: Character?) {
         setOnClickPendingIntent(R.id.root, Notify.open(c, ch?.id))
-        setContentDescription(R.id.root, if (ch == null) "No characters. Tap to add one" else if (!ch.known) "${ch.name}, ${ch.born}" else "${ch.name}'s birthday: ${Dates.left(ch.daysLeft())}")
+        setContentDescription(R.id.root, if (ch == null) t(R.string.widget_none) + ". " + t(R.string.widget_add) else if (!ch.known) "${ch.name}, ${ch.born}" else t(R.string.birthday_of, ch.name) + ": " + Dates.left(ch.daysLeft()))
     }
 
     private fun card(c: Context, art: WidgetArt, ch: Character?, w: Int, h: Int, count: Boolean, top: Boolean = false) = RemoteViews(c.packageName, if (art.stands(ch, h)) R.layout.w_stand else if (top) R.layout.w_hero else R.layout.w_photo).apply {
@@ -80,12 +80,12 @@ object Widgets {
         // On a low card a big number would stick out above it.
         val tall = (h * (1 - WidgetArt.LIFT)).toInt().let { if (it < 112 && art.stands(ch, h)) it else h }
         setImageViewBitmap(R.id.caption, when {
-            ch == null -> art.caption("No characters", "Tap to add one", room, h)
+            ch == null -> art.caption(t(R.string.widget_none), t(R.string.widget_add), room, h)
             !ch.known -> art.caption(ch.name, ch.born, room, tall, right = right, narrow = narrow)
             // A big number on a small square would sit on the face.
-            count && (maxOf(w, h) < 230 || pair && !narrow) -> art.caption(ch.name, if (ch.daysLeft() == 0) "Birthday today" else Dates.left(ch.daysLeft()), room, tall)
+            count && (maxOf(w, h) < 230 || pair && !narrow) -> art.caption(ch.name, if (ch.daysLeft() == 0) t(R.string.birthday_today) else Dates.left(ch.daysLeft()), room, tall)
             count -> art.caption(ch.name, Dates.brief(ch.next()), room, tall, ch.daysLeft(), if (art.stands(ch, h)) art.sceneTone(ch) else art.tone(ch), right, narrow)
-            else -> art.caption(ch.name, if (ch.daysLeft() == 0) "Birthday today" else ch.born, room, tall, right = right, narrow = narrow)
+            else -> art.caption(ch.name, if (ch.daysLeft() == 0) t(R.string.birthday_today) else ch.born, room, tall, right = right, narrow = narrow)
         })
         link(c, ch)
     }

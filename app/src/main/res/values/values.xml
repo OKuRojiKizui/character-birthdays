@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Character Birthdays</string>
-    <string name="w_photo_count">Picture and countdown</string>
-    <string name="w_count">Countdown</string>
-    <string name="w_photo">Photo frame</string>
-    <string name="w_list">Upcoming birthdays</string>
     <color name="ink">#1A1A1B</color>
     <color name="paper">#F6F6F7</color>
     <color name="page">#121214</color>

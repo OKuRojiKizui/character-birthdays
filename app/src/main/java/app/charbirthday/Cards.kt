@@ -69,7 +69,7 @@ fun PersonCard(ch: Character, day: LocalDate, open: () -> Unit) = BoxWithConstra
             else if (days < 2) Text(Dates.left(days), style = Title, fontSize = 26.sp, lineHeight = 34.sp, color = toneOf(ch.images.firstOrNull()).pale, maxLines = 1)
             else Row {
                 Text("$days", Modifier.alignByBaseline(), style = Numeral, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-1).sp, fontWeight = FontWeight.Light, color = White)
-                Text(" days", Modifier.alignByBaseline(), color = White, fontSize = 13.sp)
+                Text(" " + tn(R.plurals.day_unit, days), Modifier.alignByBaseline(), color = White, fontSize = 13.sp)
             }
             Text(ch.name, style = Strong, color = White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(if (ch.known) Dates.brief(ch.next(day)) else Dates.UNKNOWN, color = Color(0xFFDDE0E8), fontSize = 13.sp, lineHeight = 18.sp)

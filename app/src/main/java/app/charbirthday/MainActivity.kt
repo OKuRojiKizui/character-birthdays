@@ -153,12 +153,12 @@ class WidgetConfigActivity : ComponentActivity() {
 
 @Composable
 fun ConfigScreen(pick: (String?) -> Unit) = Column(Modifier.fillMaxSize().background(Paper)) {
-    Column(Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(20.dp)) { Text("Who should this widget show?", style = Title, color = White) }
+    Column(Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(20.dp)) { Text(t(R.string.config_title), style = Title, color = White) }
     LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
         item {
             Column(Modifier.fillMaxWidth().clickable { pick(null) }.padding(vertical = 18.dp)) {
-                Text("Next birthday", style = Head)
-                Text("Moves on by itself after each birthday", color = Soft)
+                Text(t(R.string.next_birthday), style = Head)
+                Text(t(R.string.config_next_text), color = Soft)
             }
         }
         items(Store.upcoming() + Store.unknown(), key = { it.id }) { ch ->
