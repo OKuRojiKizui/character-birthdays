@@ -90,11 +90,16 @@ fun HomeScreen(open: (String) -> Unit, add: () -> Unit) {
         if (q == null) item(key = "hero") {
             val first = all.firstOrNull() ?: unknown.first()
             val tone = toneOf(first.images.firstOrNull())
+            val party = first.known && first.daysLeft(day) == 0
             Box(Modifier.clickable { open(first.id) }) {
-                Poster(first, first.images.firstOrNull(), 900, 380, line = tone.pale, modifier = Modifier.travels(first.id))
+                Poster(first, first.images.firstOrNull(), 900, 380, line = tone.pale, modifier = Modifier.travels(first.id), party = party)
+                // On the part of the picture that goes down furthest, below the face.
+                if (party) Box(Modifier.fillMaxWidth().height(326.dp).padding(start = 20.dp, bottom = 14.dp), Alignment.BottomStart) {
+                    Text(t(R.string.happy), Modifier.fillMaxWidth(0.62f), style = Title, color = White)
+                }
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 322.dp)) {
                     Row(Modifier.heightIn(min = 84.dp), verticalAlignment = Alignment.Bottom) {
-                        Label(if (first.known) t(R.string.next_birthday) else Dates.UNKNOWN, Modifier.weight(1f), star = tone.onPage, alive = true)
+                        Label(if (party) t(R.string.birthday_today) else if (first.known) t(R.string.next_birthday) else Dates.UNKNOWN, Modifier.weight(1f), star = tone.onPage, alive = true)
                         if (first.known) BigCount(first.daysLeft(day), tone.onPage)
                     }
                     Text(first.name, style = Title, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -212,12 +217,13 @@ fun DetailScreen(ch: Character, back: () -> Unit, edit: () -> Unit) {
             val covered by remember { derivedStateOf { scroll.value > past } }
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 Box(Modifier.travels(ch.id)) {
-                    Poster(ch, ch.images.getOrNull(i), 1200, tall, t(R.string.picture_of, ch.name))
+                    Poster(ch, ch.images.getOrNull(i), 1200, tall, t(R.string.picture_of, ch.name), party = ch.known && ch.daysLeft(day) == 0)
                     Column(
                         Modifier.fillMaxWidth().align(Alignment.BottomStart)
                             .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to tone.dark.copy(alpha = 0.62f), 1f to tone.dark))
                             .padding(start = 20.dp, end = 20.dp, top = 90.dp, bottom = 12.dp),
                     ) {
+                        if (ch.known && ch.daysLeft(day) == 0) Text(t(R.string.happy), style = Title, color = tone.pale)
                         Row(verticalAlignment = Alignment.Bottom) {
                             Label(if (ch.known) t(R.string.born, ch.born) else ch.born, Modifier.weight(1f).padding(bottom = 10.dp), star = tone.pale)
                             if (ch.known) BigCount(ch.daysLeft(day), if (ch.daysLeft(day) == 0) tone.pale else White, Color(0xFFDDE0E8))

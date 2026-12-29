@@ -184,4 +184,11 @@
     <string name="e_large">The update file is too large</string>
     <string name="e_cut">The download was cut off. Try again.</string>
     <string name="e_wrong">The downloaded file is not a proper update for this app, so it was deleted</string>
+    <string name="people_update">Update characters</string>
+    <string name="people_updating">Updating characters</string>
+    <string name="people_text">Get new characters, pictures and birthdays without a new version of the app. What you changed yourself is kept.</string>
+    <string name="people_done">Added: %1$s, %2$s. Birthdays filled in or corrected: %3$d</string>
+    <string name="people_latest">You have the latest characters</string>
+    <string name="e_data">The character file could not be read. Try again later.</string>
+    <string name="widget_switch">Show another character with this birthday</string>
 </resources>

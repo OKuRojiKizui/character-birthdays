@@ -49,3 +49,7 @@ fun twinkleClock(): State<Float> = rememberInfiniteTransition(label = "stars").a
 
 /** How bright star number [n] is now: each one swells and fades in its own time. */
 fun glow(clock: Float, n: Int): Float = 0.65f + 0.35f * sin(2 * PI * (clock * (1 + n % 2) + n * 0.37)).toFloat()
+
+/** For the stars that fall on a birthday. */
+@Composable
+fun rainClock(): State<Float> = rememberInfiniteTransition(label = "rain").animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "rain")

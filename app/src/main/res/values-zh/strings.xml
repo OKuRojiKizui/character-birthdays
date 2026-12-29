@@ -181,4 +181,11 @@
     <string name="e_large">更新文件过大</string>
     <string name="e_cut">下载中断。请重试。</string>
     <string name="e_wrong">下载的文件不是本应用的正确更新，已将其删除</string>
+    <string name="people_update">更新角色</string>
+    <string name="people_updating">正在更新角色</string>
+    <string name="people_text">无需更新应用即可获取新的角色、图片和生日。您自己修改的内容会保留。</string>
+    <string name="people_done">已添加：%1$s，%2$s。补充或更正的生日：%3$d</string>
+    <string name="people_latest">角色已是最新</string>
+    <string name="e_data">无法读取角色文件。请稍后再试。</string>
+    <string name="widget_switch">显示同一天生日的其他角色</string>
 </resources>

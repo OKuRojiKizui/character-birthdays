@@ -37,8 +37,8 @@ object Backup {
         return list.size
     }
 
-    /** The characters of a file, their pictures already copied into the app. */
-    fun unpack(input: InputStream): List<Character> {
+    /** The characters of a file, their pictures already copied into the app. [saved] is told when the file was made. */
+    fun unpack(input: InputStream, saved: (Long) -> Unit = {}): List<Character> {
         val names = HashMap<String, String>() // name in the file -> name here (never a path from the file)
         try {
             var json: String? = null
@@ -46,7 +46,7 @@ object Backup {
                 while (true) {
                     val e = z.nextEntry ?: break
                     when {
-                        e.name == DATA -> json = z.limited().toString(Charsets.UTF_8)
+                        e.name == DATA -> { saved(e.time); json = z.limited().toString(Charsets.UTF_8) }
                         e.name.startsWith("images/") && !e.isDirectory -> {
                             val here = UUID.randomUUID().toString()
                             val f = File(Store.imageDir, here)
@@ -86,7 +86,7 @@ object Backup {
     fun dataFile(c: Context): File = shared(c, "character-birthdays.zip").also { f -> f.outputStream().use { write(it) } }
 
     /** The installed app's own APK, so that it can be sent straight from the phone. */
-    fun appFile(c: Context): File = shared(c, "CharacterBirthday.apk").also { File(c.applicationInfo.sourceDir).copyTo(it, overwrite = true) }
+    fun appFile(c: Context): File = shared(c, "Hoshibi.apk").also { File(c.applicationInfo.sourceDir).copyTo(it, overwrite = true) }
 
     fun send(c: Context, f: File, mime: String) {
         val uri = FileProvider.getUriForFile(c, "${c.packageName}.files", f)

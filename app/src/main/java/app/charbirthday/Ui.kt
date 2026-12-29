@@ -176,17 +176,38 @@ fun Label(text: String, modifier: Modifier = Modifier, style: TextStyle = Strong
 
 /** The big portrait on top of a screen. With a [line] colour it is cut off along a slope. Without a picture: a night sky and the initial. */
 @Composable
-fun Poster(ch: Character, image: String?, px: Int, height: Int, label: String? = null, line: Color? = null, modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(height.dp)) {
+fun Poster(ch: Character, image: String?, px: Int, height: Int, label: String? = null, line: Color? = null, modifier: Modifier = Modifier, party: Boolean = false) = Box(modifier.fillMaxWidth().height(height.dp)) {
     Box(if (line != null) Modifier.fillMaxSize().clip(Slant) else Modifier.fillMaxSize()) {
         Picture(image, px, Modifier.fillMaxSize(), ch, label)
         if (image == null) {
             Text(ch.name.take(1), Modifier.align(BiasAlignment(0f, -0.1f)).clearAndSetSemantics { }, style = Numeral, fontSize = 170.sp, lineHeight = 220.sp, color = Color(0x26FFFFFF))
         }
         Twinkle(ch, image)
+        if (party) {
+            // Behind the greeting; here it ends with the slope.
+            if (line != null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 0.85f to toneOf(image).dark.copy(alpha = 0.7f))))
+            StarRain(toneOf(image).pale)
+        }
         // Keeps the clock and battery readable over a pale picture.
         Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent))))
     }
     if (line != null) Canvas(Modifier.fillMaxSize()) { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height * (1 - DROP)), 3.dp.toPx()) }
+}
+
+/** On a birthday: small stars drifting down over the picture. */
+@Composable
+private fun StarRain(color: Color) {
+    val clock = rainClock()
+    Canvas(Modifier.fillMaxSize()) {
+        for (n in 0 until 30) {
+            // Spread evenly without looking regular; whole rounds only, so that the end meets the beginning.
+            val x = n * 0.7549f % 1f
+            val y = (clock.value * (1 + n % 2) + n * 0.5698f) % 1f
+            val sway = kotlin.math.sin((clock.value * 2 + n * 0.13f) * 2 * Math.PI.toFloat()) * 10.dp.toPx()
+            val clear = minOf(1f, y * 6, (1 - y) * 4)
+            star(Offset(size.width * x + sway, size.height * y), (4 + n % 4 * 2).dp.toPx(), (if (n % 3 == 0) Color.White else color).copy(alpha = 0.85f * clear))
+        }
+    }
 }
 
 private val nightStars = listOf(Triple(.74f, .30f, 30f), Triple(.86f, .47f, 13f), Triple(.62f, .56f, 9f), Triple(.20f, .40f, 15f), Triple(.30f, .70f, 22f), Triple(.12f, .62f, 7f), Triple(.45f, .27f, 7f))

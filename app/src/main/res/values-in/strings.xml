@@ -181,4 +181,11 @@
     <string name="e_large">File pembaruan terlalu besar</string>
     <string name="e_cut">Unduhan terputus. Coba lagi.</string>
     <string name="e_wrong">File yang diunduh bukan pembaruan yang benar untuk aplikasi ini, jadi dihapus</string>
+    <string name="people_update">Perbarui karakter</string>
+    <string name="people_updating">Memperbarui karakter</string>
+    <string name="people_text">Dapatkan karakter, gambar, dan ulang tahun baru tanpa memperbarui aplikasi. Yang Anda ubah sendiri tetap ada.</string>
+    <string name="people_done">Ditambahkan: %1$s, %2$s. Ulang tahun yang dilengkapi atau diperbaiki: %3$d</string>
+    <string name="people_latest">Karakter Anda sudah yang terbaru</string>
+    <string name="e_data">File karakter tidak dapat dibaca. Coba lagi nanti.</string>
+    <string name="widget_switch">Tampilkan karakter lain dengan ulang tahun ini</string>
 </resources>

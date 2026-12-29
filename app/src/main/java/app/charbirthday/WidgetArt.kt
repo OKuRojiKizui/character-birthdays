@@ -218,7 +218,7 @@ class WidgetArt(private val c: Context) {
     }
 
     /** Name and [below], with the count of [days] above them if given; at the left edge, or the [right] one. */
-    fun caption(name: String, below: String, wDp: Int, hDp: Int, days: Int? = null, tone: Tone = Tone.night, right: Boolean = false, narrow: Boolean = false): Bitmap {
+    fun caption(name: String, below: String, wDp: Int, hDp: Int, days: Int? = null, tone: Tone = Tone.night, right: Boolean = false, narrow: Boolean = false, more: Int = 0): Bitmap {
         val w = wDp * d
         val big = wDp > 150 && hDp >= 100
         val n = pen(if (big) 20f else 16f, 400, 0xFFFFFFFF)
@@ -228,7 +228,9 @@ class WidgetArt(private val c: Context) {
         val unit = if (days == null || today) "" else tn(R.plurals.day_unit, days)
         val p = pen(if (hDp < 84) 23f else if (hDp < 100) 32f else if (today) 36f else if (hDp < 140) 44f else 58f, if (today) 300 else 250, if (today) tone.accent.toLong() else 0xFFFFFFFF)
         val room = if (narrow) w * 0.46f else if (wide(wDp + 32, hDp)) w * 0.52f else if (right) w * 0.6f else w
-        val name2 = fit(name, n, room)
+        val badge = if (more > 0) More(more, n) else null
+        val extra = badge?.let { it.space + it.width } ?: 0f
+        val name2 = fit(name, n, room - extra)
         val sub = fit(below, s, room)
         val box = Rect().also { p.getTextBounds(count, 0, count.length, it) }
         val top = if (days == null) 0f else box.height() + (if (today) 2 else 6) * d
@@ -240,11 +242,46 @@ class WidgetArt(private val c: Context) {
         val cx = x(if (unit.isEmpty()) countW else countW + 5 * d + s.measureText(unit))
         g.drawText(count, if (right) cx else -box.left.toFloat(), y, p)
         g.drawText(unit, cx + countW + 5 * d, y, s)
-        g.drawText(name2, x(n.measureText(name2)), top - n.fontMetrics.ascent, n)
+        val nx = x(n.measureText(name2) + extra)
+        g.drawText(name2, nx, top - n.fontMetrics.ascent, n)
+        badge?.draw(g, nx + n.measureText(name2) + badge.space, top - n.fontMetrics.ascent, n)
         g.drawText(sub, x(s.measureText(sub)), top + n.line - s.fontMetrics.ascent, s)
         return out
     }
 
+    /** "+1": how many more share the birthday. */
+    fun badge(more: Int): Bitmap {
+        val p = pen(12f, 500, 0xFFFFFFFF)
+        val t = "+$more"
+        val h = p.line + 2 * d; val w = maxOf(p.measureText(t) + 14 * d, h)
+        return Bitmap.createBitmap(ceil(w).toInt(), ceil(h).toInt(), Bitmap.Config.ARGB_8888).also {
+            Canvas(it).apply {
+                drawRoundRect(0f, 0f, w, h, h / 2, h / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xD91A1A1B.toInt() })
+                drawText(t, (w - p.measureText(t)) / 2, h / 2 + p.tall("1") / 2, p)
+            }
+        }
+    }
+
+    /** Where the middle of the last "+1" is, in pixels from the left and from the bottom of the picture it was drawn in. */
+    var mark: Pair<Float, Float>? = null
+        private set
+
+    /** "+1" after a name: how many more share the birthday. */
+    private inner class More(more: Int, name: TextPaint) {
+        val text = "+$more"
+        val pen = TextPaint(name).apply { textAlign = Paint.Align.LEFT; textSize = name.textSize * 0.72f; fontVariationSettings = "'wght' 500"; color = 0xFFFFFFFF.toInt() }
+        val height = pen.textSize * 1.5f
+        val width = maxOf(pen.measureText(text) + pen.textSize * 0.9f, height)
+        val space = 6 * d
+
+        /** [base]: the line the name stands on. */
+        fun draw(g: Canvas, x: Float, base: Float, name: TextPaint) {
+            val mid = base - name.tall("H") / 2
+            g.drawRoundRect(x, mid - height / 2, x + width, mid + height / 2, height / 2, height / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x47FFFFFF })
+            g.drawText(text, x + (width - pen.measureText(text)) / 2, mid + pen.tall("1") / 2, pen)
+            mark = x + width / 2 to g.height - mid
+        }
+    }
     /** The count in the middle with the name under it. */
     fun count(ch: Character?, wDp: Int, hDp: Int): Bitmap {
         val w = wDp * d; val h = hDp * d

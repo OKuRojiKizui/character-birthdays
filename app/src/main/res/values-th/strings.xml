@@ -181,4 +181,11 @@
     <string name="e_large">ไฟล์อัปเดตใหญ่เกินไป</string>
     <string name="e_cut">การดาวน์โหลดขาดกลางทาง ลองอีกครั้ง</string>
     <string name="e_wrong">ไฟล์ที่ดาวน์โหลดไม่ใช่อัปเดตที่ถูกต้องของแอปนี้ จึงลบทิ้งแล้ว</string>
+    <string name="people_update">อัปเดตตัวละคร</string>
+    <string name="people_updating">กำลังอัปเดตตัวละคร</string>
+    <string name="people_text">รับตัวละคร ภาพ และวันเกิดใหม่ได้โดยไม่ต้องอัปเดตแอป สิ่งที่คุณแก้เองจะยังอยู่</string>
+    <string name="people_done">เพิ่มแล้ว: %1$s, %2$s วันเกิดที่เติมหรือแก้: %3$d</string>
+    <string name="people_latest">ตัวละครเป็นข้อมูลล่าสุดแล้ว</string>
+    <string name="e_data">อ่านไฟล์ตัวละครไม่ได้ ลองใหม่ภายหลัง</string>
+    <string name="widget_switch">แสดงตัวละครอื่นที่เกิดวันเดียวกัน</string>
 </resources>

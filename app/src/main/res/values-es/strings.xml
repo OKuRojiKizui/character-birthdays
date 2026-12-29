@@ -184,4 +184,11 @@
     <string name="e_large">El archivo de actualización es demasiado grande</string>
     <string name="e_cut">La descarga se interrumpió. Inténtalo de nuevo.</string>
     <string name="e_wrong">El archivo descargado no es una actualización válida de esta aplicación y se eliminó</string>
+    <string name="people_update">Actualizar personajes</string>
+    <string name="people_updating">Actualizando personajes</string>
+    <string name="people_text">Recibe personajes, imágenes y cumpleaños nuevos sin actualizar la aplicación. Lo que cambiaste tú se conserva.</string>
+    <string name="people_done">Añadido: %1$s, %2$s. Cumpleaños completados o corregidos: %3$d</string>
+    <string name="people_latest">Tienes los personajes más recientes</string>
+    <string name="e_data">No se pudo leer el archivo de personajes. Inténtalo más tarde.</string>
+    <string name="widget_switch">Mostrar otro personaje con este cumpleaños</string>
 </resources>

@@ -92,7 +92,9 @@ object Roster {
 
     /** Same id on every phone, so data moved between phones replaces these instead of doubling them. */
     private fun all(but: List<Character>) = Bulk.parse(LIST, but).added.map { it.copy(id = UUID.nameUUIDFromBytes("roster:${it.name}".toByteArray()).toString()) }
-    val ids by lazy { all(emptyList()).map { it.id }.toSet() }
+    /** Their birthdays, by id. */
+    val days by lazy { all(emptyList()).associate { it.id to "${it.day}/${it.month}" } }
+    val ids get() = days.keys
 
     fun seed(c: Context) {
         Store.save(c, Store.characters + all(Store.characters))

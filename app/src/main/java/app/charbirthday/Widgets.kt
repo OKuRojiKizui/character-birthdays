@@ -11,7 +11,7 @@ import android.widget.RemoteViews
 abstract class BirthdayWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = ids.forEach { Widgets.update(c, m, it, javaClass) }
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: Bundle) = Widgets.update(c, m, id, javaClass)
-    override fun onDeleted(c: Context, ids: IntArray) = ids.forEach { Widgets.choose(it, null) }
+    override fun onDeleted(c: Context, ids: IntArray) = ids.forEach { Widgets.choose(it, null); Widgets.forget(it) }
 }
 
 class PhotoCountWidget : BirthdayWidget()
@@ -28,9 +28,28 @@ object Widgets {
 
     fun chosen(widget: Int): String? = Store.prefs.getString("widget$widget", null)
 
+    const val HOUR = 3600_000L
+
+    /** Those who share a birthday, beginning with the one whose turn it is this hour. [taps]: how often "+1" was tapped. */
+    fun turn(list: List<Character>, now: Long = System.currentTimeMillis(), taps: Int = 0): List<Character> =
+        if (list.size < 2) list else ((now / HOUR + taps) % list.size).toInt().let { list.drop(it) + list.take(it) }
+
+    private fun taps(widget: Int) = Store.prefs.getInt("widgetTaps$widget", 0)
+    fun forget(widget: Int) = Store.prefs.edit().remove("widgetTaps$widget").apply()
+
+    /** Shows the next of those who share the birthday, in this widget only. */
+    fun next(c: Context, widget: Int) {
+        val m = AppWidgetManager.getInstance(c) ?: return
+        val kind = m.getAppWidgetInfo(widget)?.let { info -> kinds.find { it.name == info.provider.className } } ?: return
+        Store.prefs.edit().putInt("widgetTaps$widget", (taps(widget) + 1) % 5040).apply() // divides evenly for up to 10 characters
+        update(c, m, widget, kind)
+    }
+
     fun updateAll(c: Context) {
         val m = AppWidgetManager.getInstance(c) ?: return
-        kinds.forEach { k -> m.getAppWidgetIds(ComponentName(c, k)).forEach { update(c, m, it, k) } }
+        val all = kinds.flatMap { k -> m.getAppWidgetIds(ComponentName(c, k)).map { it to k } }
+        all.forEach { (id, k) -> update(c, m, id, k) }
+        Alarms.hourly(c, all.isNotEmpty() && Store.together().size > 1)
     }
 
     fun update(c: Context, m: AppWidgetManager, id: Int, kind: Class<*>) {
@@ -39,37 +58,68 @@ object Widgets {
         val small = kind == CountWidget::class.java || kind == PhotoWidget::class.java
         val w = size(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, if (small) 160 else 330)
         val h = size(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, if (kind == ListWidget::class.java) 250 else 160)
-        val ch = Store.byId(chosen(id)) ?: Store.lead()
+        val pinned = Store.byId(chosen(id))
+        val shared = if (pinned == null) turn(Store.together(), taps = taps(id)) else emptyList()
+        val ch = pinned ?: shared.firstOrNull() ?: Store.lead()
+        val more = (shared.size - 1).coerceAtLeast(0)
         // A phone on its side gives the widget a wider, lower box.
-        val side = build(c, kind, size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w), size(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h), ch)
-        m.updateAppWidget(id, RemoteViews(side, build(c, kind, w, h, ch)))
+        val side = build(c, kind, size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w), size(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h), ch, more, id)
+        m.updateAppWidget(id, RemoteViews(side, build(c, kind, w, h, ch, more, id)))
     }
 
-    fun build(c: Context, kind: Class<*>, wDp: Int, hDp: Int, ch: Character?): RemoteViews {
+    /** [more]: how many others share the birthday of [ch]. The list works that out itself. */
+    fun build(c: Context, kind: Class<*>, wDp: Int, hDp: Int, ch: Character?, more: Int = 0, id: Int = 0): RemoteViews {
         val art = WidgetArt(c)
         val w = wDp.coerceIn(60, 900)
         val h = hDp.coerceIn(60, 900)
         return when (kind) {
-            ListWidget::class.java -> list(c, art, w, h)
+            ListWidget::class.java -> list(c, art, w, h, id)
             CountWidget::class.java -> RemoteViews(c.packageName, R.layout.w_count).apply {
                 setImageViewBitmap(R.id.image, art.sky(ch, w, h))
                 setImageViewBitmap(R.id.caption, art.count(ch, w - 24, h - 20))
-                link(c, ch)
+                badge(c, art, more, id)
+                link(c, ch, more)
             }
-            else -> card(c, art, ch, w, h, kind == PhotoCountWidget::class.java)
+            else -> card(c, art, ch, w, h, kind == PhotoCountWidget::class.java, more = more, id = id)
         }
     }
 
-    private fun RemoteViews.link(c: Context, ch: Character?) {
-        setOnClickPendingIntent(R.id.root, Notify.open(c, ch?.id))
-        setContentDescription(R.id.root, if (ch == null) t(R.string.widget_none) + ". " + t(R.string.widget_add) else if (!ch.known) "${ch.name}, ${ch.born}" else t(R.string.birthday_of, ch.name) + ": " + Dates.left(ch.daysLeft()))
+    /** [down]: where the card begins, below the top of the widget. */
+    private fun RemoteViews.badge(c: Context, art: WidgetArt, more: Int, id: Int, down: Int = 0) {
+        setViewVisibility(R.id.badge, if (more > 0) View.VISIBLE else View.GONE)
+        if (more > 0) setImageViewBitmap(R.id.badge, art.badge(more))
+        // Wide clear edges, so that a finger finds it.
+        val d = c.resources.displayMetrics.density
+        val near = (10 * d).toInt(); val far = (18 * d).toInt()
+        setViewPadding(R.id.badge, far, down + near, near, far)
+        setOnClickPendingIntent(R.id.badge, Notify.switch(c, id))
+        setContentDescription(R.id.badge, t(R.string.widget_switch))
     }
 
-    private fun card(c: Context, art: WidgetArt, ch: Character?, w: Int, h: Int, count: Boolean, top: Boolean = false) = RemoteViews(c.packageName, if (art.stands(ch, h)) R.layout.w_stand else if (top) R.layout.w_hero else R.layout.w_photo).apply {
+    /** Makes "+1" behind the name take taps; [x] and [y] are its middle in the caption, in pixels from the left and from below. */
+    private fun RemoteViews.nameBadge(c: Context, id: Int, x: Float, y: Float) {
+        val d = c.resources.displayMetrics.density
+        setViewVisibility(R.id.badge_place, View.VISIBLE)
+        // The caption is 16 dp from the left and 12 from below; the part that takes taps is 52 x 44 dp.
+        setViewPadding(R.id.badge_place, (x + (16 - 26) * d).toInt().coerceAtLeast(0), 0, 0, (y + (12 - 22) * d).toInt().coerceAtLeast(0))
+        setOnClickPendingIntent(R.id.badge_name, Notify.switch(c, id))
+        setContentDescription(R.id.badge_name, t(R.string.widget_switch))
+    }
+    private fun RemoteViews.link(c: Context, ch: Character?, more: Int) {
+        setOnClickPendingIntent(R.id.root, Notify.open(c, ch?.id))
+        setContentDescription(R.id.root, if (ch == null) t(R.string.widget_none) + ". " + t(R.string.widget_add) else if (!ch.known) "${ch.name}, ${ch.born}" else t(R.string.birthday_of, ch.name) + ": " + Dates.left(ch.daysLeft()) + if (more > 0) ", +$more" else "")
+    }
+
+    private fun card(c: Context, art: WidgetArt, ch: Character?, w: Int, h: Int, count: Boolean, top: Boolean = false, more: Int = 0, id: Int = 0) = RemoteViews(c.packageName, if (art.stands(ch, h)) R.layout.w_stand else if (top) R.layout.w_hero else R.layout.w_photo).apply {
         if (ch != null && art.stands(ch, h)) {
             setImageViewBitmap(R.id.image, art.ground(ch, w, h, top))
             // The launcher may give less height than it says. The left part then keeps its shape and nothing is cut off.
-            setImageViewBitmap(if (art.wide(w, h)) R.id.figure else R.id.figure_full, art.figure(ch, w, h, top))
+            val (used, other) = if (art.wide(w, h)) R.id.figure to R.id.figure_full else R.id.figure_full to R.id.figure
+            setImageViewBitmap(used, art.figure(ch, w, h, top))
+            // The launcher keeps the views when the widget is resized, so what the last shape used must be hidden.
+            setViewVisibility(used, View.VISIBLE)
+            setViewVisibility(other, View.GONE)
+            setViewVisibility(R.id.badge_place, View.GONE)
         } else setImageViewBitmap(R.id.image, art.picture(ch, w, h, top))
         // The caption keeps the full width, so that a widget slightly off the reported size does not scale the words.
         val room = w - 32
@@ -77,36 +127,44 @@ object Widgets {
         val pair = ch != null && art.stands(ch, h) && art.pair(ch)
         val narrow = pair && art.wide(w, h)
         val right = art.wordsRight(ch, w, h) && (narrow || !pair)
+        // In a small widget with two pictures both upper corners are taken, so "+1" goes behind the name.
+        val inName = if (pair && !narrow) more else 0
         // On a low card a big number would stick out above it.
         val tall = (h * (1 - WidgetArt.LIFT)).toInt().let { if (it < 112 && art.stands(ch, h)) it else h }
         setImageViewBitmap(R.id.caption, when {
             ch == null -> art.caption(t(R.string.widget_none), t(R.string.widget_add), room, h)
             !ch.known -> art.caption(ch.name, ch.born, room, tall, right = right, narrow = narrow)
             // A big number on a small square would sit on the face.
-            count && (maxOf(w, h) < 230 || pair && !narrow) -> art.caption(ch.name, if (ch.daysLeft() == 0) t(R.string.birthday_today) else Dates.left(ch.daysLeft()), room, tall)
+            count && (maxOf(w, h) < 230 || pair && !narrow) -> art.caption(ch.name, if (ch.daysLeft() == 0) t(R.string.birthday_today) else Dates.left(ch.daysLeft()), room, tall, more = inName)
             count -> art.caption(ch.name, Dates.brief(ch.next()), room, tall, ch.daysLeft(), if (art.stands(ch, h)) art.sceneTone(ch) else art.tone(ch), right, narrow)
-            else -> art.caption(ch.name, if (ch.daysLeft() == 0) t(R.string.birthday_today) else ch.born, room, tall, right = right, narrow = narrow)
+            else -> art.caption(ch.name, if (ch.daysLeft() == 0) t(R.string.birthday_today) else ch.born, room, tall, right = right, narrow = narrow, more = inName)
         })
-        link(c, ch)
+        badge(c, art, more - inName, id, if (art.stands(ch, h)) (h * WidgetArt.LIFT * c.resources.displayMetrics.density).toInt() else 0)
+        art.mark?.let { (x, y) -> nameBadge(c, id, x, y) }
+        link(c, ch, more)
     }
     private const val ROW = 50
 
     /** The next birthday as a picture, the ones after it as rows. */
-    private fun list(c: Context, art: WidgetArt, w: Int, h: Int): RemoteViews {
-        val all = Store.upcoming().ifEmpty { Store.unknown() }
-        val rows = all.drop(1).take(((h - 116) / ROW).coerceIn(0, 7))
+    private fun list(c: Context, art: WidgetArt, w: Int, h: Int, id: Int): RemoteViews {
+        val shared = Store.together()
+        val room = ((h - 116) / ROW).coerceIn(0, 7)
+        // They take turns only when not all of them fit.
+        val more = (shared.size - 1 - room).coerceAtLeast(0)
+        val all = Store.upcoming().let { if (more > 0) turn(shared, taps = taps(id)) + it.drop(shared.size) else it }.ifEmpty { Store.unknown() }
+        val rows = all.drop(1).take(room)
         val hero = if (rows.isEmpty()) h else h - 12 - rows.size * ROW
         val stands = art.stands(all.firstOrNull(), hero)
-        return RemoteViews(c.packageName, if (stands) R.layout.w_list_stand else R.layout.w_list).apply { fill(c, art, w, hero, all.firstOrNull(), rows, stands) }
+        return RemoteViews(c.packageName, if (stands) R.layout.w_list_stand else R.layout.w_list).apply { fill(c, art, w, hero, all.firstOrNull(), rows, stands, more, id) }
     }
 
-    private fun RemoteViews.fill(c: Context, art: WidgetArt, w: Int, h: Int, first: Character?, rows: List<Character>, stands: Boolean) {
+    private fun RemoteViews.fill(c: Context, art: WidgetArt, w: Int, h: Int, first: Character?, rows: List<Character>, stands: Boolean, more: Int, id: Int) {
         // Under a standing figure only the rows have a ground of their own.
         if (stands) setInt(R.id.rows, "setBackgroundResource", if (Store.dark) R.drawable.bg_ink_low else R.drawable.bg_paper_low)
         else setInt(R.id.root, "setBackgroundResource", if (Store.dark) R.drawable.bg_ink else R.drawable.bg_paper)
         setOnClickPendingIntent(R.id.root, Notify.open(c, null))
         removeAllViews(R.id.hero)
-        addView(R.id.hero, card(c, art, first, w, h, true, rows.isNotEmpty()))
+        addView(R.id.hero, card(c, art, first, w, h, true, rows.isNotEmpty(), more, id))
         removeAllViews(R.id.rows)
         setViewVisibility(R.id.rows, if (rows.isEmpty()) View.GONE else View.VISIBLE)
         rows.forEach { ch ->

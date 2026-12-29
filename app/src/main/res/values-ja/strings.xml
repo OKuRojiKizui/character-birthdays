@@ -181,4 +181,11 @@
     <string name="e_large">更新ファイルが大きすぎます</string>
     <string name="e_cut">ダウンロードが途中で切れました。もう一度お試しください。</string>
     <string name="e_wrong">ダウンロードしたファイルはこのアプリの正しい更新ではないため、削除しました</string>
+    <string name="people_update">キャラクターを更新</string>
+    <string name="people_updating">キャラクターを更新中</string>
+    <string name="people_text">アプリを更新せずに、新しいキャラクター、画像、誕生日を受け取れます。自分で変更した内容はそのまま残ります。</string>
+    <string name="people_done">追加: %1$s、%2$s。追加・修正した誕生日: %3$d件</string>
+    <string name="people_latest">キャラクターは最新です</string>
+    <string name="e_data">キャラクターのファイルを読み込めませんでした。あとでもう一度お試しください。</string>
+    <string name="widget_switch">同じ誕生日の別のキャラクターを表示</string>
 </resources>

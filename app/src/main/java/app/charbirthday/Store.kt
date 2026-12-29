@@ -157,6 +157,8 @@ object Store {
     fun unknown() = characters.filter { !it.known }.sortedBy { it.name.lowercase() }
     /** The one to show first: the next birthday, or anyone while no birthday is known. */
     fun lead(today: LocalDate = LocalDate.now()) = upcoming(today).firstOrNull() ?: unknown().firstOrNull()
+    /** Those who share the next birthday. */
+    fun together(today: LocalDate = LocalDate.now()) = upcoming(today).let { l -> l.takeWhile { it.daysLeft(today) == l[0].daysLeft(today) } }
     fun upcoming(today: LocalDate = LocalDate.now()) = characters.filter { it.known }.sortedWith(compareBy({ it.daysLeft(today) }, { it.name }))
 
     @Synchronized

@@ -44,7 +44,7 @@ abstract class Base {
     @Before fun clean() {
         background = kotlinx.coroutines.Dispatchers.Unconfined
         Store.save(c, emptyList())
-        Store.prefs.edit().remove("given").remove("packOff").commit()
+        Store.prefs.edit().remove("given").remove("givenDays").remove("packSaved").remove("packOff").commit()
         Lang.pick(c, "en")
     }
 
@@ -82,9 +82,9 @@ abstract class Base {
         }
     }
 
-    protected fun draw(k: Class<*>, wDp: Int, hDp: Int): Bitmap {
+    protected fun draw(k: Class<*>, wDp: Int, hDp: Int, more: Int = 0): Bitmap {
         val w = wDp * 2; val h = hDp * 2
-        val v = Widgets.build(c, k, wDp, hDp, Store.lead()).apply(c, FrameLayout(c))
+        val v = Widgets.build(c, k, wDp, hDp, Store.lead(), more).apply(c, FrameLayout(c))
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         v.layout(0, 0, w, h)
         assertFalse(v.findViewById<View>(R.id.root).contentDescription.isNullOrEmpty() && k != ListWidget::class.java)
@@ -433,6 +433,19 @@ class ScreenTest : Base() {
         ui.onNodeWithText("No characters yet").assertIsDisplayed()
     }
 
+    @Test fun birthdayIsCelebrated() {
+        val d = LocalDate.now()
+        val ch = Character(name = "Lumia", day = d.dayOfMonth, month = d.monthValue, images = listOf(Samples.draw(0xFFFFB3A6, 0xFF7A2F3A, 0xFFFFE3DC)), fy = 0.3f)
+        Store.save(c, listOf(ch))
+        ui.setContent { AppTheme { Root() } }
+        ui.onNodeWithText("Happy birthday").assertIsDisplayed(); shot("15-party-home")
+        ui.onNodeWithText("Lumia").performClick(); shot("15-party-detail")
+        ui.onNodeWithText("Happy birthday").assertExists()
+        ui.onNodeWithContentDescription("Back").performClick()
+        d.plusDays(1).let { Store.save(c, listOf(ch.copy(day = it.dayOfMonth, month = it.monthValue))) }
+        ui.waitForIdle(); ui.onNodeWithText("Happy birthday").assertDoesNotExist()
+    }
+
     @Test fun listStaysWhereItWas() {
         Roster.seed(c)
         ui.setContent { AppTheme { Root() } }
@@ -591,7 +604,42 @@ class WidgetTest : Base() {
         Store.save(c, listOf(both)); all("both")
     }
 
-    /** A face stays in its place in a small picture, even near an edge, and the part never leaves the picture. */
+    /** The launcher keeps the views when a widget is resized: nothing of the old shape may stay behind. */
+    @Test fun resizingLeavesNothingBehind() {
+        val f = File(c.cacheDir, "blue.png")
+        val b = Bitmap.createBitmap(700, 900, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply { val p = Paint().apply { color = Color.BLUE }; drawCircle(350f, 170f, 80f, p); drawRect(270f, 240f, 430f, 880f, p) }
+        f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val t = LocalDate.now().plusDays(12)
+        val figure = Character(name = "Figure", day = t.dayOfMonth, month = t.monthValue, images = listOf(Store.addImage(c, Uri.fromFile(f))))
+        val both = figure.copy(id = "b", name = "Both", images = listOf(scene(0.25f)) + figure.images)
+        val plain = figure.copy(id = "p", name = "Plain", images = listOf(scene(0.25f)))
+        val d = c.resources.displayMetrics.density
+        fun shot(v: android.view.View, w: Int, h: Int): Bitmap {
+            val pw = (w * d).toInt(); val ph = (h * d).toInt()
+            v.measure(android.view.View.MeasureSpec.makeMeasureSpec(pw, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(ph, android.view.View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, pw, ph)
+            return Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
+        }
+        fun taps(v: android.view.View) = v.findViewById<android.view.View>(R.id.badge_place)?.visibility
+        val shapes = listOf(330 to 160, 330 to 300, 160 to 160, 330 to 90)
+        for (k in Widgets.kinds) for (first in listOf(figure, both)) for (then in listOf(figure, both, plain)) for (from in shapes) for (to in shapes) {
+            val say = "${k.simpleName} ${first.name} $from ${then.name} $to"
+            val parent = android.widget.FrameLayout(c)
+            Store.save(c, listOf(first))
+            val old = Widgets.build(c, k, from.first, from.second, first, 1)
+            Store.save(c, listOf(then))
+            val new = Widgets.build(c, k, to.first, to.second, then, 1)
+            if (old.layoutId != new.layoutId) continue // then the launcher makes new views
+            val kept = old.apply(c, parent).also { shot(it, from.first, from.second) }
+            new.reapply(c, kept)
+            val fresh = new.apply(c, parent)
+            assertTrue(say, shot(kept, to.first, to.second).sameAs(shot(fresh, to.first, to.second)))
+            assertEquals(say, taps(fresh), taps(kept))
+        }
+    }
+
+    /** A face stays in its place in a small picture,even near an edge, and the part never leaves the picture. */
     @Test fun smallPicturesHaveTheFaceInTheMiddle() {
         for (x in listOf(0.2f, 0.5f, 0.8f)) for (y in listOf(0.18f, 0.5f, 0.8f)) for (size in listOf(0f, 0.08f, 0.16f)) for ((bw, bh) in listOf(1244 to 1600, 1600 to 900)) for ((w, h) in listOf(92 to 116, 116 to 116)) {
             val r = Face.window(bw, bh, w, h, Spot(x, y, size), room = 2f)
