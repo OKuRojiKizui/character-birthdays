@@ -148,7 +148,7 @@
     <string name="widget_none">ไม่มีตัวละคร</string>
     <string name="widget_add">แตะเพื่อเพิ่ม</string>
     <string name="birthday_today">วันเกิดวันนี้</string>
-    <string name="happy">สุขสันต์วันเกิด</string>
+    <string name="happy">สุขสันต์\u200Bวันเกิด</string>
     <string name="pictures_title">เพิ่มภาพ</string>
     <string name="pictures_text">เลือกหลายภาพพร้อมกันได้ แต่ละภาพจะไปอยู่กับตัวละครตามชื่อไฟล์ เช่น Mitsukoe Runa.png หรือ runa2.jpg เปลี่ยนการจับคู่ได้ก่อนบันทึก</string>
     <string name="pictures_more">เลือกภาพเพิ่ม</string>

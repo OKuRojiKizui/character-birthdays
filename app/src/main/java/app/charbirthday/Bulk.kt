@@ -94,11 +94,10 @@ object Roster {
     val ids get() = days.keys
 
     fun seed(c: Context) {
-        Store.save(c, Store.characters + all(Store.characters))
+        Store.change(c) { it + all(it) }
         Store.prefs.edit().putBoolean("roster1", true).apply()
     }
 }
-
 
 @Composable
 fun BulkScreen(close: () -> Unit) {
@@ -122,7 +121,7 @@ fun BulkScreen(close: () -> Unit) {
         )
         if (text.lines().any { Bulk.isName(it) }) SwitchRow(t(R.string.several_names), nameOnly) { nameOnly = it }
         Pill(if (r.added.isEmpty()) t(R.string.several_button) else t(R.string.add_n, tn(R.plurals.characters, r.added.size)), Modifier.fillMaxWidth(), Sky, Ink, r.added.isNotEmpty()) {
-            runCatching { Store.save(c, Store.characters + r.added) }
+            runCatching { Store.change(c) { it + r.added } }
                 .onSuccess { Toast.makeText(c, t(R.string.added_n, tn(R.plurals.characters, r.added.size)), Toast.LENGTH_LONG).show(); close() }
                 .onFailure { Toast.makeText(c, t(R.string.save_failed), Toast.LENGTH_LONG).show() }
         }

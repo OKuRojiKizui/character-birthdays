@@ -18,8 +18,8 @@ android {
         applicationId = "app.charbirthday"
         minSdk = 28
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.14"
+        versionCode = 16
+        versionName = "1.15"
         // Where "Check for updates" looks. updateApi is only for testing against a server on this computer.
         val repo = providers.gradleProperty("updateRepo").getOrElse("")
         val api = providers.gradleProperty("updateApi").getOrElse(if (repo.isEmpty()) "" else "https://api.github.com/repos/$repo/releases/latest")
@@ -52,7 +52,10 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.all { it.maxParallelForks = 3 } }
+    // Reports lines such as "value = withContext(...)" as if they set nothing.
+    lint { disable += "ProduceStateDoesNotAssignValue" }
+    // Each class in a process of its own: what tests without a screen leave behind can make those with one wait for ever.
+    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.all { it.maxParallelForks = 3; it.setForkEvery(1) } }
 }
 
 dependencies {

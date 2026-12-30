@@ -38,6 +38,34 @@ class BugTest : Base() {
         assertTrue(Store.characters.none { it.id.isEmpty() })
     }
 
+    /** Half an emoji is not a letter. */
+    @Test fun initialIsAWholeSign() {
+        assertEquals("L", Character(name = "Luna").initial)
+        assertEquals("\uD83C\uDF82", Character(name = "\uD83C\uDF82 Luna").initial)
+        assertEquals("", Character().initial)
+    }
+
+    /** An import in the background and a tap on Save at the same moment. */
+    @Test fun nobodyIsLostWhenTwoSaveAtOnce() {
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+        val all = (1..40).map { n -> pool.submit {
+            if (n % 2 == 0) Store.put(c, Character(id = "$n", name = "No $n"))
+            else Backup.read(c, ByteArrayInputStream(zip("""{"version":1,"characters":[{"id":"$n","name":"No $n","day":1,"month":1}]}""")))
+        } }
+        all.forEach { it.get() }
+        pool.shutdown()
+        assertEquals(40, Store.characters.size)
+    }
+
+    /** A picture file that is gone, for example after a broken move to another phone. */
+    @Test fun lostPictureFiles() {
+        val t = LocalDate.now()
+        val ch = Character(name = "A", day = t.dayOfMonth, month = t.monthValue, images = listOf(picture(Color.CYAN), figure()))
+        Store.save(c, listOf(ch, ch.copy(id = "b", images = listOf("not there"))))
+        ch.images.forEach { File(Store.imageDir, it).delete() }
+        Store.characters.forEach { p -> Widgets.kinds.forEach { k -> Widgets.both(c, k, 320, 160, 170, 180, p, 1, 0) } }
+    }
+
     private fun figure(): String {
         val f = File(c.cacheDir, "tall.png")
         val b = Bitmap.createBitmap(700, 900, Bitmap.Config.ARGB_8888)

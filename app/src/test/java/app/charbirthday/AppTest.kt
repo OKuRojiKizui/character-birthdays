@@ -505,6 +505,23 @@ class WidgetTest : Base() {
         for (k in Widgets.kinds) for ((w, h) in listOf(110 to 80, 160 to 330, 400 to 80, 60 to 60, 400 to 600)) save("x-${k.simpleName}-$w-$h", draw(k, w, h))
     }
 
+    /** On the day the greeting comes before the name and stays beside a standing figure, in every language. */
+    @Test fun greetingOnTheDay() {
+        val t = LocalDate.now()
+        val tall = File(c.cacheDir, "stand.png").let { f ->
+            val b = Bitmap.createBitmap(700, 900, Bitmap.Config.ARGB_8888)
+            Canvas(b).apply { val p = Paint().apply { color = Color.RED }; drawCircle(350f, 170f, 80f, p); drawRect(270f, 240f, 430f, 880f, p) }
+            f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            Store.addImage(c, Uri.fromFile(f))
+        }
+        val art = WidgetArt(c)
+        Store.save(c, listOf(Character(id = "a", name = "Anna", day = t.dayOfMonth, month = t.monthValue, images = listOf(Samples.draw(0xFF303050, 0xFF7A2F3A, 0xFF304060), tall))))
+        for (code in Lang.all.map { it.first }) {
+            Lang.pick(c, code); all("greet-$code")
+            val words = art.caption("Anna", "x", 298, 160, 0, right = true, narrow = true)
+            for (px in 0 until (words.width * 0.65f).toInt() step 2) for (py in 0 until words.height step 2) assertEquals(code, 0, Color.alpha(words.getPixel(px, py)))
+        }
+    }
     /** A wide picture with a drawn head at [at] of its width. */
     private fun scene(at: Float): String {
         val head = Store.bitmap(Samples.draw(0xFF303050, 0xFF7A2F3A, 0xFF304060), 900)!!

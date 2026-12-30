@@ -143,13 +143,15 @@ object Widgets {
         val inName = if (pair && !narrow) more else 0
         // On a low card a big number would stick out above it.
         val tall = (h * (1 - WidgetArt.LIFT)).toInt().let { if (it < 112 && art.stands(ch, h)) it else h }
+        val today = ch != null && ch.known && ch.daysLeft() == 0
+        val tone = if (ch != null && art.stands(ch, h)) art.sceneTone(ch) else art.tone(ch)
         setImageViewBitmap(R.id.caption, when {
             ch == null -> art.caption(t(R.string.widget_none), t(R.string.widget_add), room, h)
             !ch.known -> art.caption(ch.name, ch.born, room, tall, right = right, narrow = narrow)
             // A big number on a small square would sit on the face.
-            count && (maxOf(w, h) < 230 || pair && !narrow) -> art.caption(ch.name, if (ch.daysLeft() == 0) t(R.string.birthday_today) else Dates.left(ch.daysLeft()), room, tall, more = inName)
-            count -> art.caption(ch.name, Dates.brief(ch.next()), room, tall, ch.daysLeft(), if (art.stands(ch, h)) art.sceneTone(ch) else art.tone(ch), right, narrow)
-            else -> art.caption(ch.name, if (ch.daysLeft() == 0) t(R.string.birthday_today) else ch.born, room, tall, right = right, narrow = narrow, more = inName)
+            count && (maxOf(w, h) < 230 || pair && !narrow) -> art.caption(ch.name, if (today) t(R.string.happy) else Dates.left(ch.daysLeft()), room, tall, tone = tone, more = inName, greet = today)
+            count -> art.caption(ch.name, Dates.brief(ch.next()), room, tall, ch.daysLeft(), tone, right, narrow)
+            else -> art.caption(ch.name, if (today) t(R.string.happy) else ch.born, room, tall, tone = tone, right = right, narrow = narrow, more = inName, greet = today)
         })
         badge(c, art, more - inName, id, if (art.stands(ch, h)) (h * WidgetArt.LIFT * c.resources.displayMetrics.density).toInt() else 0)
         art.mark?.let { (x, y) -> nameBadge(c, id, x, y) }

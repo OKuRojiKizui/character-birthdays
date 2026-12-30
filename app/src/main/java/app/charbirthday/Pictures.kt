@@ -59,7 +59,7 @@ object Pictures {
     /** Puts each picture at the end of its character's album; the first one becomes the main picture if there was none. */
     fun save(c: Context, found: List<Found>) {
         val by = found.groupBy({ it.who }, { it.image })
-        Store.save(c, Store.characters.map { ch -> by[ch.id]?.let { ch.copy(images = ch.images + it) } ?: ch })
+        Store.change(c) { l -> l.map { ch -> by[ch.id]?.let { ch.copy(images = ch.images + it) } ?: ch } }
     }
 }
 

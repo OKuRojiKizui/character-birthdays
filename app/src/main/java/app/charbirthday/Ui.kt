@@ -180,13 +180,15 @@ fun Poster(ch: Character, image: String?, px: Int, height: Int, label: String? =
     Box(if (line != null) Modifier.fillMaxSize().clip(Slant) else Modifier.fillMaxSize()) {
         Picture(image, px, Modifier.fillMaxSize(), ch, label)
         if (image == null) {
-            Text(ch.name.take(1), Modifier.align(BiasAlignment(0f, -0.1f)).clearAndSetSemantics { }, style = Numeral, fontSize = 170.sp, lineHeight = 220.sp, color = Color(0x26FFFFFF))
+            Text(ch.initial, Modifier.align(BiasAlignment(0f, -0.1f)).clearAndSetSemantics { }, style = Numeral, fontSize = 170.sp, lineHeight = 220.sp, color = Color(0x26FFFFFF))
         }
-        Twinkle(ch, image)
+        // Uncut, the figure fills the screen and leaves no room for stars beside it.
+        val stars = image == null || line != null
+        if (stars) Twinkle(ch, image)
         if (party) {
             // Behind the greeting; here it ends with the slope.
             if (line != null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 0.85f to toneOf(image).dark.copy(alpha = 0.7f))))
-            StarRain(toneOf(image).pale)
+            if (stars) StarRain(ch, image)
         }
         // Keeps the clock and battery readable over a pale picture.
         Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent))))
@@ -194,18 +196,30 @@ fun Poster(ch: Character, image: String?, px: Int, height: Int, label: String? =
     if (line != null) Canvas(Modifier.fillMaxSize()) { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height * (1 - DROP)), 3.dp.toPx()) }
 }
 
-/** On a birthday: small stars drifting down over the picture. */
+/** Whether the half beside the face is the right one. Null without a picture, or while the face is still being looked for. */
 @Composable
-private fun StarRain(color: Color) {
+private fun freeRight(ch: Character, image: String?): Boolean? {
+    val right by produceState<Boolean?>(null, ch, image) { value = if (image == null) null else withContext(background) { Face.of(ch, image).x < 0.5f } }
+    return right
+}
+
+/** On a birthday: a few small stars drifting down. Beside a figure they keep to the outer edge, so that none crosses it. */
+@Composable
+private fun StarRain(ch: Character, image: String?) {
     val clock = rainClock()
+    val color = toneOf(image).pale
+    val right = freeRight(ch, image)
+    if (image != null && right == null) return
     Canvas(Modifier.fillMaxSize()) {
-        for (n in 0 until 30) {
+        val from = if (right == true) 0.72f else 0.03f
+        val room = if (image == null) 0.94f else 0.25f
+        for (n in 0 until if (image == null) 16 else 9) {
             // Spread evenly without looking regular; whole rounds only, so that the end meets the beginning.
-            val x = n * 0.7549f % 1f
+            val x = from + room * (n * 0.7549f % 1f)
             val y = (clock.value * (1 + n % 2) + n * 0.5698f) % 1f
-            val sway = kotlin.math.sin((clock.value * 2 + n * 0.13f) * 2 * Math.PI.toFloat()) * 10.dp.toPx()
+            val sway = kotlin.math.sin((clock.value * 2 + n * 0.13f) * 2 * Math.PI.toFloat()) * 5.dp.toPx()
             val clear = minOf(1f, y * 6, (1 - y) * 4)
-            star(Offset(size.width * x + sway, size.height * y), (4 + n % 4 * 2).dp.toPx(), (if (n % 3 == 0) Color.White else color).copy(alpha = 0.85f * clear))
+            star(Offset(size.width * x + sway, size.height * y), (3 + n % 3 * 1.5f).dp.toPx(), (if (n % 3 == 0) Color.White else color).copy(alpha = 0.75f * clear))
         }
     }
 }
@@ -218,7 +232,7 @@ private val fewStars = listOf(Triple(.80f, .30f, 9f), Triple(.91f, .46f, 5f), Tr
 private fun Twinkle(ch: Character, image: String?) {
     val clock = twinkleClock()
     val tone = toneOf(image)
-    val right by produceState<Boolean?>(null, ch, image) { value = if (image == null) null else withContext(background) { Face.of(ch, image).x < 0.5f } }
+    val right = freeRight(ch, image)
     Canvas(Modifier.fillMaxSize()) {
         // Beside the face means the half away from it.
         val stars = if (image == null) nightStars else right?.let { r -> fewStars.filter { (it.first > 0.6f) == r } } ?: emptyList()
@@ -232,7 +246,7 @@ private fun Twinkle(ch: Character, image: String?) {
 @Composable
 fun Thumb(ch: Character, size: Int) = Box(Modifier.size((size * 0.84f).dp, (size * 1.14f).dp).border(1.dp, Line, Arch).padding(3.dp).clip(Arch), Alignment.Center) {
     FacePicture(ch.images.firstOrNull(), Modifier.fillMaxSize(), ch)
-    if (ch.images.isEmpty()) Text(ch.name.take(1), style = Head, color = White)
+    if (ch.images.isEmpty()) Text(ch.initial, style = Head, color = White)
 }
 
 @Composable
@@ -272,7 +286,7 @@ fun SwitchRow(text: String, on: Boolean, dark: Boolean = false, change: (Boolean
 }
 
 @Composable
-fun TabBar(tab: Int, accent: Color = Sky, modifier: Modifier = Modifier, pick: (Int) -> Unit) = Row(modifier.fillMaxWidth().background(Ink).navigationBarsPadding().height(68.dp), verticalAlignment = Alignment.CenterVertically) {
+fun TabBar(tab: Int, accent: Color, modifier: Modifier = Modifier, pick: (Int) -> Unit) = Row(modifier.fillMaxWidth().background(Ink).navigationBarsPadding().height(68.dp), verticalAlignment = Alignment.CenterVertically) {
     listOf(R.string.tab_birthdays, R.string.tab_calendar, R.string.tab_settings).forEachIndexed { i, name ->
         Row(Modifier.weight(1f).fillMaxHeight().selectable(i == tab, role = Role.Tab) { pick(i) }, Arrangement.Center, Alignment.CenterVertically) {
             if (i == tab) { Spark(10, accent); Spacer(Modifier.width(7.dp)) }

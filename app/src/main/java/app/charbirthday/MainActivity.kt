@@ -70,6 +70,7 @@ fun Root(link: String? = null, startTab: Int = 0, linkUsed: () -> Unit = {}) {
     }
 
     val shown = Store.byId(detail)
+    val day = today() // the next day somebody else may lend the colour
     BarIcons(statusDark = edit != null && !Store.dark, navDark = edit != null && !Store.dark)
     val kept = rememberSaveableStateHolder() // the list comes back where it was
     AskOnce()
@@ -94,7 +95,7 @@ fun Root(link: String? = null, startTab: Int = 0, linkUsed: () -> Unit = {}) {
                     }
                     if (tab != 0) StatusStrip()
                 }
-                TabBar(tab, if (tab == 0) toneOf(Store.lead()?.images?.firstOrNull()).pale else Sky, Modifier.staysOnTop()) { tab = it }
+                TabBar(tab, toneOf(Store.lead(day)?.images?.firstOrNull()).pale, Modifier.staysOnTop()) { tab = it }
             }
         } })
     }

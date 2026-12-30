@@ -2,9 +2,11 @@ package app.charbirthday
 
 import android.Manifest
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,11 +65,18 @@ import java.time.YearMonth
 
 private fun Context.toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
 
-/** Today's date, refreshed when the app comes back to the front. */
+/** Today's date, refreshed when the app comes back to the front, and at midnight while it is open. */
 @Composable
-private fun today(): LocalDate {
+fun today(): LocalDate {
     var d by remember { mutableStateOf(LocalDate.now()) }
+    val c = LocalContext.current
     LifecycleResumeEffect(Unit) { d = LocalDate.now(); onPauseOrDispose { } }
+    // Not in the effect above: that one cleans up twice when a paused screen is closed.
+    DisposableEffect(c) {
+        val clock = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { d = LocalDate.now() } }
+        ContextCompat.registerReceiver(c, clock, IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { c.unregisterReceiver(clock) }
+    }
     return d
 }
 
@@ -139,7 +149,7 @@ fun HomeScreen(open: (String) -> Unit, add: () -> Unit) {
     // In the middle: the names and days are on the right, the faces on the left.
     if (far) Box(Modifier.fillMaxSize().padding(bottom = 12.dp), Alignment.BottomCenter) {
         Box(Modifier.shadow(8.dp, CircleShape)) {
-            RoundIcon(Icons.Default.KeyboardArrowUp, t(R.string.to_top), toneOf(Store.lead()?.images?.firstOrNull()).pale, Ink) { scope.launch { list.animateScrollToItem(0) } }
+            RoundIcon(Icons.Default.KeyboardArrowUp, t(R.string.to_top), toneOf(Store.lead(day)?.images?.firstOrNull()).pale, Ink) { scope.launch { list.animateScrollToItem(0) } }
         }
     }
 }
@@ -151,6 +161,7 @@ private fun BigCount(days: Int, color: Color, small: Color = Soft) = if (days < 
         Text("$days", Modifier.alignByBaseline().padding(end = 8.dp), style = Numeral, fontSize = if (days < 100) 76.sp else 58.sp, color = color)
         Text(t(R.string.count_after), Modifier.alignByBaseline(), color = small)
     }
+
 @Composable
 fun CalendarScreen(open: (String) -> Unit) {
     val day = today()
@@ -210,7 +221,7 @@ private fun BoxScope.BirthdayCell(who: List<Character>, n: Int) {
     val ch = who[0]
     val image = ch.images.firstOrNull()
     FacePicture(image, Modifier.fillMaxSize(), ch, room = 1.8f)
-    if (image == null) Text(ch.name.take(1), Modifier.align(Alignment.TopCenter).padding(top = 4.dp), style = Title, fontSize = 24.sp, lineHeight = 32.sp, color = Sky)
+    if (image == null) Text(ch.initial, Modifier.align(Alignment.TopCenter).padding(top = 4.dp), style = Title, fontSize = 24.sp, lineHeight = 32.sp, color = Sky)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xD9000000))))
     Text("$n", Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 1.dp), style = Strong, fontSize = 14.sp, lineHeight = 20.sp, color = White)
     if (who.size > 1) Text("+${who.size - 1}", Modifier.align(Alignment.TopEnd).background(Ink).padding(horizontal = 4.dp), fontSize = 11.sp, lineHeight = 15.sp, color = White)
@@ -260,8 +271,8 @@ fun DetailScreen(ch: Character, back: () -> Unit, edit: () -> Unit) {
                         }
                         if (i > 0) Pill(t(R.string.use_as_main), Modifier.fillMaxWidth(), tone.pale, Ink) {
                             val name = ch.images[i]
-                            Store.put(c, ch.copy(images = listOf(name) + (ch.images - name), fx = Face.AUTO_X, fy = Face.AUTO_Y))
-                            at = 0
+                            runCatching { Store.put(c, ch.copy(images = listOf(name) + (ch.images - name), fx = Face.AUTO_X, fy = Face.AUTO_Y)) }
+                                .onSuccess { at = 0 }.onFailure { c.toast(t(R.string.save_failed)) }
                         }
                     }
                     TextButton({ ask = true }) { Text(t(R.string.delete_character), color = Color(0xFFFFB4B4)) }
@@ -275,7 +286,7 @@ fun DetailScreen(ch: Character, back: () -> Unit, edit: () -> Unit) {
             }
         }
     }
-    if (ask) Confirm(t(R.string.delete_ask, ch.name), t(R.string.delete_text), t(R.string.delete), { ask = false }) { back(); Store.remove(c, ch.id) }
+    if (ask) Confirm(t(R.string.delete_ask, ch.name), t(R.string.delete_text), t(R.string.delete), { ask = false }) { runCatching { Store.remove(c, ch.id) }.onSuccess { back() }.onFailure { c.toast(t(R.string.save_failed)) } }
 }
 
 private val draftSaver = listSaver<MutableState<Character>, Any>(

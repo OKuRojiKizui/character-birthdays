@@ -110,7 +110,7 @@ class WidgetArt(private val c: Context, private val fine: Float = 1f) {
             val mid = if (!wide) 0.5f else if (ch != null) 0.23f else 0.77f
             if (ch != null) {
                 val p = pen(1f, 200, 0x2EFFFFFF).apply { textSize = h * 0.62f; textAlign = Paint.Align.CENTER }
-                val t = ch.name.take(1)
+                val t = ch.initial
                 g.drawText(t, w * mid, h * (if (wide) 0.5f else 0.36f) + p.tall(t) / 2, p)
             }
             val s = minOf(1f, h / k / 130)
@@ -163,7 +163,7 @@ class WidgetArt(private val c: Context, private val fine: Float = 1f) {
         g.drawPath(card, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(0f, lift, 0f, h, tone.top, tone.bottom, Shader.TileMode.CLAMP) })
         val wide = wide(wDp, hDp)
         val place = scene.back?.let { behind(it, w, h, wide) } ?: return out
-        val small = Store.bitmap(scene.back.first, 200)!!
+        val small = Store.bitmap(scene.back.first, 200) ?: return out
         val b = Store.decode(scene.back.first, (minOf(small.width, small.height) * place.width / place.part.width()).toInt().coerceAtLeast(1)) ?: return out
         val s = place.width / place.part.width() * small.width / b.width
         val all = RectF(0f, lift, place.width, h)
@@ -225,37 +225,52 @@ class WidgetArt(private val c: Context, private val fine: Float = 1f) {
         return out
     }
 
-    /** Name and [below], with the count of [days] above them if given; at the left edge, or the [right] one. */
-    fun caption(name: String, below: String, wDp: Int, hDp: Int, days: Int? = null, tone: Tone = Tone.night, right: Boolean = false, narrow: Boolean = false, more: Int = 0): Bitmap {
+    /**
+     * Name and [below], with the count of [days] above them if given; at the left edge, or the [right] one. On the day itself the
+     * greeting comes first, so that it reads "Happy birthday", name: in place of the count, or in a small widget [below] above the name.
+     */
+    fun caption(name: String, below: String, wDp: Int, hDp: Int, days: Int? = null, tone: Tone = Tone.night, right: Boolean = false, narrow: Boolean = false, more: Int = 0, greet: Boolean = false): Bitmap {
         val w = wDp * d
         val big = wDp > 150 && hDp >= 100
         val n = pen(if (big) 20f else 16f, 400, 0xFFFFFFFF)
-        val s = pen(if (big) 13f else 12f, 400, 0xFFDDE0E8)
+        val s = pen(if (big) 13f else 12f, 400, if (greet) tone.accent.toLong() else 0xFFDDE0E8)
         val today = days == 0
-        val count = days?.let { if (today) t(R.string.today) else "$it" } ?: ""
+        val count = days?.let { if (today) t(R.string.happy) else "$it" } ?: ""
         val unit = if (days == null || today) "" else tn(R.plurals.day_unit, days)
-        val p = pen(if (hDp < 84) 23f else if (hDp < 100) 32f else if (today) 36f else if (hDp < 140) 44f else 58f, if (today) 300 else 250, if (today) tone.accent.toLong() else 0xFFFFFFFF)
+        val p = pen(if (hDp < 84) 23f else if (hDp < 100) 32f else if (today) 28f else if (hDp < 140) 44f else 58f, if (today) 300 else 250, if (today) tone.accent.toLong() else 0xFFFFFFFF)
         val room = if (narrow) w * 0.46f else if (wide(wDp + 32, hDp)) w * 0.52f else if (right) w * 0.6f else w
+        // Beside two pictures there is little room, so the greeting takes two lines where it can.
+        val lines = if (today && narrow && hDp >= 140) halves(count, p) else listOf(count.replace(BREAK, ""))
+        if (today) p.textSize *= ((if (narrow) w * 0.33f else room) / lines.maxOf { p.measureText(it) }).coerceAtMost(1f)
         val badge = if (more > 0) More(more, n) else null
         val extra = badge?.let { it.space + it.width } ?: 0f
         val name2 = fit(name, n, room - extra)
-        val sub = fit(below, s, room)
-        val box = Rect().also { p.getTextBounds(count, 0, count.length, it) }
-        val top = if (days == null) 0f else box.height() + (if (today) 2 else 6) * d
+        val sub = fit(below.replace(BREAK, ""), s, room)
+        val box = Rect().also { p.getTextBounds(lines[0], 0, lines[0].length, it) }
+        val step = p.textSize * 1.15f
+        if (lines.size > 1) box.bottom = Rect().also { p.getTextBounds(lines[1], 0, lines[1].length, it) }.bottom
+        val top = if (days == null) 0f else box.height() + step * (lines.size - 1) + (if (today) 3 else 6) * d
         val out = blank(w.toInt(), ceil(top + n.line + s.line).toInt())
         val g = Canvas(out)
         val y = -box.top.toFloat()
         fun x(width: Float) = if (right) w - width else 0f
-        val countW = p.measureText(count)
+        val countW = p.measureText(lines[0])
         val cx = x(if (unit.isEmpty()) countW else countW + 5 * d + s.measureText(unit))
-        g.drawText(count, if (right) cx else -box.left.toFloat(), y, p)
+        g.drawText(lines[0], if (right) cx else -box.left.toFloat(), y, p)
+        if (lines.size > 1) g.drawText(lines[1], x(p.measureText(lines[1])), y + step, p)
         g.drawText(unit, cx + countW + 5 * d, y, s)
         val nx = x(n.measureText(name2) + extra)
-        g.drawText(name2, nx, top - n.fontMetrics.ascent, n)
-        badge?.draw(g, nx + n.measureText(name2) + badge.space, top - n.fontMetrics.ascent, n)
-        g.drawText(sub, x(s.measureText(sub)), top + n.line - s.fontMetrics.ascent, s)
+        val base = top + (if (greet) s.line else 0f) - n.fontMetrics.ascent
+        g.drawText(name2, nx, base, n)
+        badge?.draw(g, nx + n.measureText(name2) + badge.space, base, n)
+        g.drawText(sub, x(s.measureText(sub)), top + (if (greet) 0f else n.line) - s.fontMetrics.ascent, s)
         return out
     }
+
+    /** Two lines of about the same length, or one if there is no place to break. */
+    private fun halves(text: String, p: Paint) = text.indices.filter { text[it] == ' ' || text.startsWith(BREAK, it) }
+        .map { listOf(text.take(it), text.drop(it + 1)).map { half -> half.replace(BREAK, "") } }
+        .minByOrNull { pair -> pair.maxOf { p.measureText(it) } } ?: listOf(text)
 
     /** "+1": how many more share the birthday. */
     fun badge(more: Int): Bitmap {
@@ -302,7 +317,7 @@ class WidgetArt(private val c: Context, private val fine: Float = 1f) {
         // Without characters the two lines swap places.
         val lines = if (ch == null) listOf(t(R.string.widget_none) to n, t(R.string.widget_add) to s)
         else if (days == null) listOf(ch.born to s, ch.name to n)
-        else listOf((if (days == 0) t(R.string.happy) else tn(R.plurals.day_unit, days)) to s, ch.name to n)
+        else listOf((if (days == 0) t(R.string.happy).replace(BREAK, "") else tn(R.plurals.day_unit, days)) to s, ch.name to n)
         val big = when (days) { null -> if (ch == null) "" else "?"; 0 -> t(R.string.today); else -> "$days" }
         val p = pen(1f, if (days == 0) 300 else 200, if (days == 0) tone(ch).accent.toLong() else 0xFFFFFFFF)
         p.textSize = (h - n.line - s.line).coerceAtLeast(d)
@@ -343,7 +358,7 @@ class WidgetArt(private val c: Context, private val fine: Float = 1f) {
         if (face != null) g.drawPath(arch, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(face, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) })
         if (face == null) {
             val i = pen(15f, 400, 0xFFFFFFFF).apply { textAlign = Paint.Align.CENTER }
-            g.drawText(ch.name.take(1), pw / 2f, ph * 0.54f + i.tall("M") / 2, i)
+            g.drawText(ch.initial, pw / 2f, ph * 0.54f + i.tall("M") / 2, i)
         }
         g.restore()
         val words = if (Store.dark) 0xFFF1F1F4 else 0xFF1A1A1B
@@ -362,5 +377,7 @@ class WidgetArt(private val c: Context, private val fine: Float = 1f) {
     companion object {
         /** How much of a widget is above the card a figure stands in. */
         const val LIFT = 0.2f
+        /** Zero-width space: where a greeting written without spaces may be broken. */
+        private const val BREAK = "\u200B"
     }
 }

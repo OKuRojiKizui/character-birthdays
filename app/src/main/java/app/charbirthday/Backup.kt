@@ -33,7 +33,7 @@ object Backup {
     fun read(c: Context, input: InputStream): Int {
         val list = unpack(input)
         val ids = list.map { it.id }.toSet()
-        Store.save(c, Store.characters.filter { it.id !in ids } + list)
+        Store.change(c) { l -> l.filter { it.id !in ids } + list }
         return list.size
     }
 

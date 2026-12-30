@@ -43,7 +43,7 @@ private class CardArt(val picture: ImageBitmap, val wordsRight: Boolean)
 private val made = LruCache<String, CardArt>(12)
 
 private fun cardArt(c: Context, ch: Character, w: Int, h: Int): CardArt {
-    val key = "${ch.images.firstOrNull()} ${ch.fx} ${ch.fy} ${ch.name.take(1)} $w $h"
+    val key = "${ch.images.firstOrNull()} ${ch.fx} ${ch.fy} ${ch.initial} $w $h"
     made.get(key)?.let { return it }
     val one = ch.copy(images = ch.images.take(1)) // the main picture, not the widget's turn through the album
     val art = WidgetArt(c)

@@ -65,9 +65,9 @@ object Pack {
      * Nothing is doubled, and what was deleted here does not come back, except with [all]. A birthday that is known here changes only
      * if it is still the one the app gave, so not after somebody typed another, and only for a file [saved] later than the last one.
      */
-    fun add(c: Context, new: List<Character>, marks: Map<String, String>, all: Boolean = false, saved: Long = 0): Added {
+    fun add(c: Context, new: List<Character>, marks: Map<String, String>, all: Boolean = false, saved: Long = 0): Added = synchronized(Store) {
         // Everything was deleted while the pictures were being read.
-        if (off && !all) { new.flatMap { it.images }.forEach { File(Store.imageDir, it).delete() }; return Added(0, 0, 0) }
+        if (off && !all) { new.flatMap { it.images }.forEach { File(Store.imageDir, it).delete() }; return@synchronized Added(0, 0, 0) }
         val given = if (all) mutableSetOf() else Store.prefs.getStringSet("given", emptySet())!!.toMutableSet()
         val first = given.isEmpty() && !all
         val list = Store.characters.toMutableList()
@@ -103,6 +103,6 @@ object Pack {
         if (all) Store.prefs.edit().putLong("packSaved", saved).remove("packFile").apply() else if (later) Store.prefs.edit().putLong("packSaved", saved).apply()
         val used = list.flatMap { it.images }.toSet()
         new.flatMap { it.images }.filter { it !in used }.forEach { File(Store.imageDir, it).delete() }
-        return Added(characters, pictures, birthdays)
+        Added(characters, pictures, birthdays)
     }
 }

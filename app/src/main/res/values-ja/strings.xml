@@ -148,7 +148,7 @@
     <string name="widget_none">キャラクターなし</string>
     <string name="widget_add">タップして追加</string>
     <string name="birthday_today">今日が誕生日</string>
-    <string name="happy">誕生日おめでとう</string>
+    <string name="happy">誕生日\u200Bおめでとう</string>
     <string name="pictures_title">画像を追加</string>
     <string name="pictures_text">複数の画像をまとめて選べます。Mitsukoe Runa.png や runa2.jpg のように、ファイル名にあるキャラクターに割り当てられます。保存する前に変更できます。</string>
     <string name="pictures_more">画像をさらに選ぶ</string>

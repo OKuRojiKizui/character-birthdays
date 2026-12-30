@@ -17,6 +17,7 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.text.BreakIterator
 import java.time.LocalDate
 import java.time.DayOfWeek
 import java.time.Month
@@ -59,6 +60,8 @@ data class Character(
     val fy: Float = 0.35f,
 ) {
     val known get() = month > 0
+    /** Stands in for a picture. The whole first sign: an emoji is longer than one Char. */
+    val initial get() = BreakIterator.getCharacterInstance().run { setText(name); name.take(next().coerceAtLeast(0)) }
     /** The birthday in words, also when it is not known. */
     val born get() = if (known) Dates.dayMonth(day, month) else Dates.UNKNOWN
 
@@ -175,10 +178,13 @@ object Store {
         Face.learn(c, list.flatMap { it.images })
     }
 
-    fun put(c: Context, ch: Character) =
-        save(c, if (byId(ch.id) == null) characters + ch else characters.map { if (it.id == ch.id) ch else it })
+    /** Saves what [new] makes of the list. Nobody else can save in between, so no change is lost. */
+    @Synchronized
+    fun change(c: Context, new: (List<Character>) -> List<Character>) = save(c, new(characters))
 
-    fun remove(c: Context, id: String) = save(c, characters.filter { it.id != id })
+    fun put(c: Context, ch: Character) = change(c) { l -> if (l.none { it.id == ch.id }) l + ch else l.map { if (it.id == ch.id) ch else it } }
+
+    fun remove(c: Context, id: String) = change(c) { l -> l.filter { it.id != id } }
 
     /** Every character, picture and note, and copies of them made for sending. Settings such as the reminder time stay. */
     fun clear(c: Context) {
